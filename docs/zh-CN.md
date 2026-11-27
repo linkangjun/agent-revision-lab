@@ -8,22 +8,23 @@
 
 ## 本地运行
 
-准备 Node.js 22.12 或更高版本：
-
-```sh
-git clone https://github.com/linkangjun/agent-revision-lab.git
-cd agent-revision-lab
-npm ci
-npm run demo
-```
-
-浏览器打开 [http://127.0.0.1:4317](http://127.0.0.1:4317)。默认启动临时 Postgres，停止演示会删除本次数据。要在本地保留运行记录，可以使用仓库附带的 Compose 配置：
+一条命令启动带数据库的工作台，不需要模型 API Key：
 
 ```sh
 docker compose up --build
 ```
 
-Compose 使用命名卷保存数据库，Web 端口只发布到主机回环地址，数据库端口不发布到主机。数据库在 Compose 网络内使用 trust 认证，仅用于可信本地演示。本地验证使用临时 Postgres；Compose 构建、启动及 API/Worker 冒烟检查已在 [GitHub Actions](https://github.com/linkangjun/agent-revision-lab/actions/runs/42522479080) 通过，未据此宣称生产可用或跨机器自动故障恢复。
+浏览器打开 [http://127.0.0.1:4317](http://127.0.0.1:4317)。Compose 使用命名卷保存数据库，Web 端口只发布到主机回环地址，数据库端口不发布到主机。数据库在 Compose 网络内使用 trust 认证，仅用于可信本地演示。Compose 构建、启动及 API/Worker 冒烟检查已在 [GitHub Actions](https://github.com/linkangjun/agent-revision-lab/actions/runs/42522479080) 通过，未据此宣称生产可用或跨机器自动故障恢复。
+
+没有 Docker 时，准备 Node.js 22.12 或更高版本：
+
+```sh
+git clone https://github.com/linkangjun/agent-revision-lab.git
+cd agent-revision-lab
+npm ci && npm run demo
+```
+
+未设置 `DATABASE_URL` 时，`npm run demo` 启动临时 Postgres，停止演示会删除本次数据。更完整的说明见 [中文 README](../README.zh-CN.md)。
 
 ## 跑一遍故障场景
 

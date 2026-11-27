@@ -2,117 +2,227 @@
 
 # Agent Revision Lab
 
-**修改目标，终止 Worker，查清每一次写入的结果。**
+**一次批准只对一个目标版本有效。回执丢失时先查询，不自动重发写入。**
 
-一个用 TypeScript 实现的 Agent 执行框架和本地工作台，用来观察目标变更、旧审批失效、写入结果未知与崩溃恢复如何相互影响。
+LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这个 TypeScript 执行框架要回答的是：恢复之后的那一次写入，是否仍然落在用户现在批准的目标上，并在本地工作台里把结论展示出来。
 
 [![CI](https://github.com/linkangjun/agent-revision-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/linkangjun/agent-revision-lab/actions/workflows/ci.yml)
 [![许可证：MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/linkangjun/agent-revision-lab?include_prereleases&label=release)](https://github.com/linkangjun/agent-revision-lab/releases)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
+[![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#常见问题)
 
-[快速开始](#快速开始) · [架构说明](docs/architecture.md) · [中文操作指南](docs/zh-CN.md) · [English](README.md) · [参与贡献](CONTRIBUTING.md)
+[快速开始](#快速开始) · [故障走查](#故障走查) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
-![工作台实际运行截图：目标版本、审批、工具回执和执行时间线](docs/workbench.png)
+![工作台录屏：脚本模型跑到待审批，修改目标后旧提案作废，新版本重新批准并完成](docs/workbench.gif)
 
-**实验性 Alpha。** 面向可信单用户的本地环境。默认使用脚本模型、合成 API 文档和演示报告服务。当前没有面向生产环境的多租户隔离，也没有用于运行任意工具的沙箱；不保证任意外部工具都能恰好执行一次。
+修改目标之后的静止画面（旧提案为 Abandoned）：[docs/workbench.png](docs/workbench.png)。
 
-## 这个项目演示什么
-
-Agent 发出写请求，外部服务已完成写入，Worker 却在记录回执前崩溃。与此同时，用户修改了任务目标。重启后，系统怎样查清上一笔写入的结果？哪一项操作还在用户批准的范围内？
-
-Agent Revision Lab 在发出写请求前保存操作意图，并把人工批准绑定到具体操作、目标版本和参数。结果未知时，系统先查询原操作。迟到的回执可以作为审计记录，但不能推进新版本的目标。外部工具没有查询接口时，任务会等待人工核实，不会自动重发写请求。
+**实验性 Alpha。** 面向可信的单用户本地环境。默认模型是脚本模型。API 文档和报告服务都是合成数据。这不是生产多租户服务，也不是任意工具沙箱，更不保证任意外部写入恰好执行一次。
 
 ## 快速开始
 
-准备 **Node.js 22.12 或以上版本**和 npm，并确认当前 macOS、Linux 或 Windows 平台有可用的原生 PostgreSQL 二进制包。默认演示不需要模型 API Key 或 Docker。
+一条命令。不需要模型 API Key。工作台会标明当前用的是脚本模型。
+
+```sh
+docker compose up --build
+```
+
+打开 **http://127.0.0.1:4317**。Compose 把工作台绑在本机回环地址，不把 Postgres 发布到宿主机。数据库只在 Compose 网络内使用 trust 认证，请留在本机。
+
+第一次会构建镜像，之后会复用。用 `docker compose down` 停止并保留数据库命名卷。
+
+没有 Docker 时，需要 Node.js 22.12 或更新版本：
 
 ```sh
 git clone https://github.com/linkangjun/agent-revision-lab.git
 cd agent-revision-lab
-npm ci
-npm run demo
+npm ci && npm run demo
 ```
 
-打开 [http://127.0.0.1:4317](http://127.0.0.1:4317)。未设置 `DATABASE_URL` 时，启动器会创建专用临时 PostgreSQL 实例，并分别启动 API 和 DBOS Worker。停止整套演示会删除临时数据。任一子进程退出时，启动器也会关闭整套演示并删除临时数据库。要实验 Worker 恢复，必须独立保留 PostgreSQL，并在确认原 Worker 已停止后使用相同执行器 ID 启动替代进程，详见 [DBOS 恢复说明](docs/dbos-notes.md#recovering-a-stopped-worker)。
+`npm run demo` 会启动专用的临时 Postgres、API，以及单独的 DBOS Worker。它不会连接或修改你已有的数据库。停止演示会删掉这次临时库。任一子进程退出时，启动器也会关掉整套演示并删除临时库。若要练习 Worker 恢复，需要单独留住 Postgres，并在确认原 Worker 已停止后用同一个执行器 ID 启动替代进程。见 [DBOS 恢复说明](docs/dbos-notes.md#recovering-a-stopped-worker)。
 
-要保留本地运行记录，可以把 `DATABASE_URL` 指向专用的可丢弃 PostgreSQL 数据库，或使用仓库附带的 Docker Compose 配置：
+在工作台里可以做三个实验：
 
-```sh
-docker compose up --build
-# 停止服务并保留数据库命名卷：
-docker compose down
+1. **Clean run（正常运行）。** 批准报告提案，查看确认回执。
+2. **Lost receipt（回执丢失）。** 演示服务写完报告后断开响应。Worker 查询同一笔操作，不再 POST。
+3. **No lookup（无法查询）。** 同样的不确定写入没有查询接口。任务等待。你查看合成报告后，手工记录对账结论。
+
+在批准前点击 **Revise goal**。旧提案变为 Abandoned，新报告需要一次新的批准。
+
+## 故障走查
+
+下面的脚本打向已经跑起来的本地工作台。模型是脚本模型，报告服务是进程内的演示夹具。
+
+### 1. 提案还在等待时，目标变了
+
+```js
+const base = 'http://127.0.0.1:4317';
+const post = (path, body) => fetch(base + path, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+}).then(async response => ({ status: response.status, body: await response.json() }));
+
+const created = await post('/api/runs', {
+  goal: 'Compare stable v1 and v2, exclude beta, and publish a cited compatibility report.',
+  scenario: 'clean',
+  model: 'scripted',
+});
+const id = created.body.id;
+
+let detail;
+for (let i = 0; i < 50; i++) {
+  detail = await fetch(`${base}/api/runs/${id}`).then(response => response.json());
+  if (detail.run.status === 'WAITING_APPROVAL') break;
+  await new Promise(resolve => setTimeout(resolve, 200));
+}
+const oldOperation = detail.operations.find(operation => operation.state === 'PROPOSED');
+
+const revised = await post(`/api/runs/${id}/commands`, {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 1,
+  kind: 'revise',
+  goal: 'Compare stable v1 and v2, exclude beta, check pagination, and publish a cited report.',
+});
+// revised.body.revision === 2
 ```
 
-Compose 将工作台绑定到本机回环地址，数据库端口不发布到宿主机。数据库在 Compose 网络内使用开发用的 trust 认证，仅适合本地演示。[验证记录](docs/validation.md)说明了 CI 对 Compose 启动和 API/Worker 的验证范围。
+版本 2 会归档上一版快照，清空模型历史，并把尚未发出的提案标成 `ABANDONED`。同一个 `commandId` 配上同一份参数，会返回已经记下的结果。
 
-### 三个可复现的实验
+### 2. 旧批准被拒绝
 
-1. **Clean run（正常运行）**：创建任务，查看证据和报告提案，批准写入，再查看确认回执。
-2. **Lost receipt（回执丢失）**：演示服务保存报告后主动断开响应。Worker 查询同一笔操作，找回回执，无需再次发出 POST 请求。
-3. **No lookup（无法查询）**：结果未知且没有查询接口时，任务等待人工对账。核实演示报告后，通过 **Reconcile outcome** 记录结论和依据。对账不会再写入或撤销原操作。
+```js
+const staleRevision = await post(`/api/runs/${id}/commands`, {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 1,
+  kind: 'approve',
+  operationId: oldOperation.id,
+});
+// staleRevision.status === 409
+// staleRevision.body.error === "Goal changed. Refresh before submitting this command."
 
-也可以在批准前点击 **Revise goal** 修改任务。旧提案会被作废，新提案需要重新批准。崩溃恢复测试会在外部写入成功后终止真实 Worker，修改目标，再启动替代 Worker，验证旧操作可以完成对账，但不会推进新目标。
+const staleOperation = await post(`/api/runs/${id}/commands`, {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 2,
+  kind: 'approve',
+  operationId: oldOperation.id,
+});
+// staleOperation.status === 409
+// staleOperation.body.error === "This proposal is no longer current"
+```
 
-## 已实现的能力
+批准记录绑定操作 ID、目标版本和参数的规范化哈希，五分钟后过期。拿上一版提案去批准，不会发出写入。
 
-| 模块 | Alpha 当前能力 |
+### 3. 远端已经提交，Worker 却退出了
+
+崩溃场景在集成测试里，不在工作台按钮上。[`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) 启动真实 Worker，让演示发布端写完报告，然后在回执落库前对 Worker 发送 `SIGKILL`。操作保持 `IN_FLIGHT`。测试接着修改目标，并用同一个执行器 ID 启动替代 Worker。
+
+这次运行要确认的是：
+
+- 旧操作只产生 **一次** POST。
+- 替代 Worker 查询该操作，不会再次 POST。
+- 回执记为 `operation.recovered`，且 `staleForCurrentGoal: true`。
+- 这条回执不会变成版本 2 的工具结果。
+- 用版本 2 去批准旧操作 ID 会得到 409。
+- 版本 2 的新提案要单独批准。发布这份新报告才是第二次 POST。
+
+```ts
+const revise = {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 1,
+  kind: 'revise',
+  goal: 'Compare stable v1 and v2, exclude beta, and include pagination in the cited compatibility report.',
+};
+// Worker 被终止后，这条命令返回 revision 2，状态为 WAITING_RECONCILIATION。
+// 新版本上的恢复事件：
+// { type: 'operation.recovered',
+//   detail: { operationRevision: 1, staleForCurrentGoal: true } }
+```
+
+工具没有查询接口时，任务停在 `WAITING_RECONCILIATION`。**Reconcile outcome** 记下你在目标端核实的结果，不会重发或撤销写入。若写入已经发出、执行随后报错、任务又被取消，**Recover pending receipt** 只查询这笔待确认写入，任务保持取消。
+
+## 对照
+
+| | LangGraph 检查点 | Temporal | DBOS | Agent Revision Lab |
+| --- | --- | --- | --- | --- |
+| 进程崩溃后继续 | 可以，从检查点恢复 | 可以，从工作流历史恢复 | 可以，步骤已做检查点 | 可以。持久执行器是 Postgres 上的 DBOS |
+| 人工批准绑定目标版本和精确参数 | 由应用自己实现 | 由应用自己实现 | 由应用自己实现 | 写在操作上。修改目标会作废尚未发出的批准 |
+| 响应丢失的写入 | 由工具的重试策略决定 | 由 Activity 的重试策略决定 | 由步骤的重试策略决定 | 先把意图记为 `IN_FLIGHT`。恢复时查询这一笔，或等待人工 |
+| 目标已经改变后才到达的回执 | 作用在恢复后的图上 | 作用在仍打开的工作流上 | 作用在恢复的步骤上 | 留在账本里，标记 `staleForCurrentGoal`，不完成新目标 |
+| 观察这次失败的界面 | 自己做 | Temporal Web 展示工作流 | 自己的界面，或 DBOS 控制台 | 本地工作台：版本、时间线、参数、上下文估算 |
+
+LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决自己的问题。本仓库使用 DBOS，并在上面加了目标版本账本。它不取代这些系统，也没有给出相对它们的性能测量。背景和致谢见 [docs/references.md](docs/references.md)。
+
+## 已经实现的部分
+
+| 模块 | 当前 Alpha |
 | --- | --- |
-| Agent 循环 | 工具调用和结果按 ID 配对；有明确的停止原因、模型轮数上限、总截止时间和单次超时；参数被截断时不执行工具 |
-| 工具控制 | 严格的 JSON Schema 参数校验、工具白名单、逐笔人工批准、有上限的只读重试；不自动重发写请求 |
-| 上下文 | 使用可信的目标和版本，成组裁剪历史，保留写入回执；预算估算计入工具定义，必要内容超预算时停止 |
-| 崩溃恢复 | PostgreSQL 操作账本、DBOS 持久化步骤、真实 `SIGKILL` 回归测试、旧结果处理和人工对账 |
-| 运行部署 | API 与 Worker 分进程并共享 PostgreSQL；支持使用同一执行器 ID 重启，或显式恢复已确认停止的执行器所遗留的任务 |
-| 工作台 | 修改目标、批准操作、查看时间线和上下文、手动对账、重试失败执行，以及导出脱敏诊断记录 |
+| Agent 循环 | 明确的停止原因；工具调用和结果按 ID 配对；轮数、总期限和单次超时有上限。参数被截断时不执行工具 |
+| 工具控制 | 严格 JSON Schema 校验、工具白名单、逐笔批准、有上限的只读重试。不自动重发写请求 |
+| 上下文 | 可信的目标和版本；成组保留历史；留下写入回执；估算计入工具定义；必要内容超预算时停止 |
+| 崩溃恢复 | Postgres 操作账本、DBOS 持久步骤、真实 `SIGKILL` 回归、旧结果处理、人工对账 |
+| 工作台 | 修改目标、批准、时间线、上下文、人工对账、执行错误后的重试、脱敏事件导出 |
 
-队列最多同时运行 8 个工作流。等待审批或对账时，当前短执行结束并释放名额；新命令启动新的执行，独立的持久化到期任务负责无人操作时的过期处理；存在进行中的写入或执行错误时，先保留恢复入口。这不代表已实现租户公平调度或验证吞吐量。当前没有自动检测其他 Worker 故障的能力，也未验证万级并发、生产身份认证与隔离、供应商精确 token 计数、真实模型质量或用户采用情况。后续方向见[路线图](docs/roadmap.md)。
-
-如果写入已发出、执行随后报错，再取消任务，可通过 **Recover pending receipt** 查询原操作回执。任务保持已取消，不会重新调用模型或发送写请求；查不到结果时转人工对账。升级方式见 [DBOS 说明](docs/dbos-notes.md#upgrading-from-alpha2)。
-
-## 从哪里读源码
+队列最多同时跑 8 个工作流。等待批准或对账时，短执行结束并释放名额。另有一个持久任务处理无人值守的到期；若还有进行中的写入或执行错误，先保留恢复入口。这不是吞吐量或公平性结论。见[路线图](docs/roadmap.md)。
 
 ```text
-模型 → 校验工具调用 → 绑定目标版本的审批 → 持久化操作意图
-                                          ↓
-                                    外部工具服务
-                                          ↓
-            确认回执 → 下一轮模型输入
-            结果未知 → 查询原操作或等待人工对账
+模型 → 校验工具调用 → 绑定目标版本的批准 → 先记下操作意图
+                                              ↓
+                                        外部工具服务
+                                              ↓
+                     确认回执或明确的未知结果 → 下一轮模型
 ```
 
-- [`src/engine.ts`](src/engine.ts)：执行循环与恢复决策。
-- [`src/core.ts`](src/core.ts)：上下文组装、参数校验、截止时间与只读重试。
-- [`src/store.ts`](src/store.ts)：原子命令、目标版本快照、审批和事件历史。
-- [`src/durable.ts`](src/durable.ts)：使用 DBOS 执行工作流。
-- [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)：真实 Worker 崩溃、恢复和实际 HTTP 请求计数。
+- [`src/engine.ts`](src/engine.ts)：循环和恢复决策
+- [`src/core.ts`](src/core.ts)：上下文、校验、期限、只读重试
+- [`src/store.ts`](src/store.ts)：命令、版本快照、批准、事件
+- [`src/durable.ts`](src/durable.ts)：DBOS 执行。没有第二套任务队列
+- [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)：Worker 退出和实际 HTTP 写请求计数
 
-示例比较两个合成的 API 版本。完成任务需要读取证据、提出带引用的报告，并确认批准后的发布结果。当前代码适合阅读和扩展，尚未提供稳定的通用 Agent SDK。接入真实工具前，应明确外部写入的幂等和对账契约，详见[架构说明](docs/architecture.md)和 [DBOS 恢复说明](docs/dbos-notes.md)。
+可运行的例子比较两个合成 API 版本。接到真实工具前，需要写明副作用，以及查询接口或人工对账契约。见[架构说明](docs/architecture.md)。npm 包尚未发布。可导入的小公开 API 在路线图里，作为稳定 SDK 表面跟踪。
 
-## 可选：接入真实模型
+## 可选：真实模型
 
-在启动演示的终端中设置 `OPENAI_API_KEY` 和明确指定的 `OPENAI_MODEL`，然后在工作台选择 **OpenAI**。适配器使用 Chat Completions 和工具调用，输出上限为 1,000 token。密钥留在服务端和 Worker 的进程环境中，不会发送到浏览器。
+在 API 和 Worker 的环境里设置 `OPENAI_API_KEY` 和明确的 `OPENAI_MODEL`，然后在工作台选择 OpenAI。适配器调用 Chat Completions 的工具调用，输出上限 1000 token。密钥留在这两个进程里。
 
-已用模拟 HTTP 响应验证协议，尚未验证付费真实模型。上下文预算使用 `o200k_base` 估算，实际计数以供应商为准。模型支持情况、费率和调用限制也由供应商决定。
+协议用模拟响应测过。**没有声称跑过付费的真实模型。** 上下文预算是序列化请求的 `o200k_base` 估算，不是供应商的用量计数。
+
+## 常见问题
+
+**为什么不直接用 LangGraph 检查点、Temporal 或 DBOS？**
+需要恢复一张图、一条工作流或一个步骤时，用它们。难的是授权时用这个仓库：用户改了目标、批准属于上一版，或者写入可能已经落地。DBOS 已经是本仓库底下的执行器。
+
+**需要 API Key 吗？**
+不需要。默认模型是脚本，不调用推理接口。工作台把它标成 **Scripted model**。
+
+**命令或工具会恰好执行一次吗？**
+相同 id、相同参数的命令会返回已保存的结果。参数变了，或 `expectedRevision` 过期，会冲突。外部写入不声称恰好一次。回执缺失时，Worker 不会再发一次。
+
+**工具不能查询怎么办？**
+任务停在 `WAITING_RECONCILIATION`。你记下在目标端核实的结果。框架不猜测，也不重发。
+
+**可以把 Compose 演示暴露出去吗？**
+留在本机。Compose 网络里的数据库信任所有连接，API 也只面向一个本地用户。身份认证和租户隔离在[路线图](docs/roadmap.md)上，排在任何托管版本之前。
+
+**想参与从哪里开始？**
+一个小的、可复现的失败最有用。见 [CONTRIBUTING.md](CONTRIBUTING.md)。只提交脱敏场景：不要密钥、生产提示词或私人文档。事件导出会去掉目标正文、提示词、报告和操作员备注，保留 id 和哈希。分享前先看一遍。更完整的中文操作步骤在 [docs/zh-CN.md](docs/zh-CN.md)。
 
 ## 如何验证
 
 ```sh
-npm run verify             # 类型检查、单元与界面测试、生产构建
-npm run test:integration   # 临时 PostgreSQL 和真实 Worker 子进程
+npm run verify             # 类型、单元和界面测试、生产构建
+npm run test:integration   # 临时 Postgres 和真实 Worker 进程
 ```
 
-集成测试默认创建独立的临时数据库实例。如果提供 `ARL_TEST_DATABASE_URL`，请只使用专用且可丢弃的测试库。集成测试同时检查最终状态和**实际发出的 HTTP 写请求数量**。
+集成测试默认自己建临时数据库。如果设置 `ARL_TEST_DATABASE_URL`，只能指向专用测试库。它同时检查最终状态和实际发出的写请求数量。
 
-演示运行后，如果本机安装了 Microsoft Edge，可单独运行浏览器验证：
+演示已运行，且本机有 Microsoft Edge 时：
 
 ```sh
 ARL_E2E_URL=http://127.0.0.1:4317 node tests/e2e/smoke.mjs
 ```
 
-脚本使用独立的无头浏览器，不会读取个人浏览器配置。[验证记录](docs/validation.md)区分了模拟模型请求、真实 PostgreSQL/HTTP/进程故障、浏览器验证和未覆盖的部署能力。
-
-## 项目定位与反馈
-
-Pi、LangGraph、DBOS、Temporal 和 Restate 已提供各自的执行或恢复能力，也已有专门的 Agent 故障注入工具。本项目关注**目标变更、人工批准和不确定写入如何在同一次执行中交互**，并通过可查看的时间线和回归场景展示这些行为。Pi 的循环和上下文设计启发了前期研究，本项目独立实现执行逻辑，持久化工作流由 DBOS 提供。[参考资料与致谢](docs/references.md)。
-
-欢迎通过 [GitHub Issues](https://github.com/linkangjun/agent-revision-lab/issues) 提交脱敏后的复现步骤和预期行为。导出的诊断记录省略目标、提示词、报告正文和操作员备注，但仍保留部分标识和哈希，分享前请检查，勿上传密钥或生产数据。项目采用 [MIT 许可证](LICENSE)。
+脚本会另开一个无头浏览器，不读取个人浏览器配置。[验证记录](docs/validation.md)区分了模拟推理、真实 Postgres、HTTP 和进程故障、浏览器检查，以及没有作出的声明。

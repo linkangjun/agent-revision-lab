@@ -2,106 +2,222 @@
 
 # Agent Revision Lab
 
-**Change the goal. Kill the worker. Account for every write.**
+**An approval is valid for one goal revision. A missing receipt is looked up, not sent again.**
 
-A TypeScript agent harness and local workbench for stale approvals,
-uncertain tool outcomes, and crash recovery.
+LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript harness decides whether that resumed write is still authorized, and shows the answer in a local workbench.
 
 [![CI](https://github.com/linkangjun/agent-revision-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/linkangjun/agent-revision-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/linkangjun/agent-revision-lab?include_prereleases&label=release)](https://github.com/linkangjun/agent-revision-lab/releases)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
+[![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#faq)
 
-[Quick start](#try-it) · [Architecture](docs/architecture.md) · [中文 README](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
+[Quickstart](#quickstart) · [Failure walkthrough](#failure-walkthrough) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
-![A real run in the workbench: goal revision, approval, tool receipts and execution timeline](docs/workbench.png)
+![Workbench recording: a scripted run reaches approval, the goal is revised, the old proposal is abandoned, and the new revision is approved](docs/workbench.gif)
 
-**Experimental alpha.** Designed for a trusted, single-user local environment. The default model is scripted and the API documents and report service are synthetic. It is not a production multi-tenant service, a tool sandbox, or a claim of universal exactly-once execution.
+Still frame of the revised run, with the old proposal abandoned: [docs/workbench.png](docs/workbench.png).
 
-## The failure this project makes visible
+**Experimental alpha.** Trusted, single-user, local. The default model is scripted. The API docs and report service are synthetic. This is not a production multi-tenant service, a tool sandbox, or a claim that an arbitrary external write runs exactly once.
 
-Your agent sends a write. The remote service commits it, but the worker dies before recording the receipt. Meanwhile, the user changes the goal.
+## Quickstart
 
-Restarting the loop is easy. Deciding what is still authorized is harder.
+One command. No model API key. The scripted model is labeled in the workbench.
 
-Agent Revision Lab persists an operation intent before dispatch, binds human approval to the exact operation and goal revision, and queries uncertain outcomes before doing more work. A late receipt remains an auditable fact; it cannot complete a different goal. Without a lookup contract, the run waits for an operator's evidence instead of repeating the write.
+```sh
+docker compose up --build
+```
 
-## Try it
+Open **http://127.0.0.1:4317**. Compose binds the workbench to localhost and does not publish Postgres. The database uses trust authentication inside the Compose network. Keep this on your machine.
 
-**Node.js 22.12+**, npm, and a supported native PostgreSQL binary platform (macOS/Linux/Windows). No model key or Docker required:
+The first start builds the image. Later starts reuse it. Stop and keep the database volume with `docker compose down`.
+
+No Docker, Node.js 22.12 or newer:
 
 ```sh
 git clone https://github.com/linkangjun/agent-revision-lab.git
 cd agent-revision-lab
-npm ci
-npm run demo
+npm ci && npm run demo
 ```
 
-Open **http://127.0.0.1:4317**. The launcher starts a dedicated, ephemeral PostgreSQL server, API and separate DBOS worker. It does not connect to or change your existing databases. Stopping the demo removes that temporary database. If either child process exits, the launcher stops the entire demo and removes the temporary database too. To experiment with worker recovery, keep PostgreSQL running independently and restart a confirmed-stopped worker with the same executor ID; see [DBOS recovery](docs/dbos-notes.md#recovering-a-stopped-worker).
+`npm run demo` starts a dedicated ephemeral Postgres, the API, and a separate DBOS worker. It does not touch databases you already have. Stopping the demo deletes that temporary database. If either child exits, the launcher stops the demo and deletes it too. To practice worker recovery, keep Postgres up and restart a confirmed-stopped worker with the same executor ID. See [DBOS recovery](docs/dbos-notes.md#recovering-a-stopped-worker).
 
-For persistent local storage, use an existing disposable Postgres database via `DATABASE_URL`, or the included Compose definition:
+In the workbench, try three scenarios:
 
-```sh
-docker compose up --build
-# Stop while preserving the named database volume:
-docker compose down
+1. **Clean run.** Approve the proposed report and read the confirmed receipt.
+2. **Lost receipt.** The demo service commits the report and drops the response. The worker looks up the same operation and does not POST again.
+3. **No lookup.** The same uncertain write has no lookup contract. The run waits. Record a manual resolution after you inspect the synthetic report.
+
+Click **Revise goal** before approval. The previous proposal becomes abandoned and the new report needs a new approval.
+
+## Failure walkthrough
+
+The demo below talks to a workbench that is already running. The model is the scripted model. The report service is the in-process fixture.
+
+### 1. The goal changes while a proposal is waiting
+
+```js
+const base = 'http://127.0.0.1:4317';
+const post = (path, body) => fetch(base + path, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+}).then(async response => ({ status: response.status, body: await response.json() }));
+
+const created = await post('/api/runs', {
+  goal: 'Compare stable v1 and v2, exclude beta, and publish a cited compatibility report.',
+  scenario: 'clean',
+  model: 'scripted',
+});
+const id = created.body.id;
+
+let detail;
+for (let i = 0; i < 50; i++) {
+  detail = await fetch(`${base}/api/runs/${id}`).then(response => response.json());
+  if (detail.run.status === 'WAITING_APPROVAL') break;
+  await new Promise(resolve => setTimeout(resolve, 200));
+}
+const oldOperation = detail.operations.find(operation => operation.state === 'PROPOSED');
+
+const revised = await post(`/api/runs/${id}/commands`, {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 1,
+  kind: 'revise',
+  goal: 'Compare stable v1 and v2, exclude beta, check pagination, and publish a cited report.',
+});
+// revised.body.revision === 2
 ```
 
-Compose binds the workbench to localhost and does not publish Postgres. Its isolated development database uses trust authentication. Do not expose this configuration to a network or use it for production. The native Node/Postgres path is tested; see [validation](docs/validation.md) for the current Compose validation boundary.
+Revision 2 archives the previous snapshot, clears the model history, and marks the unsent proposal `ABANDONED`. Repeating the same `commandId` and payload returns the recorded result.
 
-### Three experiments
+### 2. The old approval is rejected
 
-1. **Clean:** create a run, read the evidence and proposed report, approve it, see the confirmed receipt.
-2. **Lost receipt:** the demo service commits the report and closes the connection. The worker queries the same operation and recovers without another POST.
-3. **No lookup:** the same uncertain write has no lookup contract. The run waits. Inspect the synthetic report and record an explicit manual resolution; it does not silently retry.
+```js
+const staleRevision = await post(`/api/runs/${id}/commands`, {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 1,
+  kind: 'approve',
+  operationId: oldOperation.id,
+});
+// staleRevision.status === 409
+// staleRevision.body.error === "Goal changed. Refresh before submitting this command."
 
-Try **Revise goal** before approval. Old proposals become abandoned and require a new approval. The automated crash test goes further: it kills a real worker after the remote commit, revises the goal, and starts a replacement worker. The old operation is reconciled without advancing the new revision. If an execution fails with an in-flight write and the run is then cancelled, **Recover pending receipt** explicitly checks that write while keeping the run cancelled. A missing receipt requires manual reconciliation; it does not resend the write.
+const staleOperation = await post(`/api/runs/${id}/commands`, {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 2,
+  kind: 'approve',
+  operationId: oldOperation.id,
+});
+// staleOperation.status === 409
+// staleOperation.body.error === "This proposal is no longer current"
+```
+
+An approval stores the operation id, the goal revision, and the canonical argument hash. It expires after five minutes. A matching command against a proposal from the previous revision does not dispatch.
+
+### 3. The worker dies after the remote commit
+
+The crash case is an integration test, not a button in the workbench. [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) starts a real worker, lets the fixture publisher commit the report, then `SIGKILL`s the worker before the receipt is stored. The operation stays `IN_FLIGHT`. The test then revises the goal and starts a replacement with the same executor ID.
+
+What that run checks:
+
+- The publisher received **one** POST for the old operation.
+- The replacement looks the operation up. It does not POST it again.
+- The receipt is stored as `operation.recovered` with `staleForCurrentGoal: true`.
+- That receipt is not inserted as a tool result for revision 2.
+- Approving the old operation id against revision 2 returns 409.
+- A new proposal for revision 2 requires its own approval. Publishing that report is a second POST.
+
+```ts
+const revise = {
+  commandId: crypto.randomUUID(),
+  expectedRevision: 1,
+  kind: 'revise',
+  goal: 'Compare stable v1 and v2, exclude beta, and include pagination in the cited compatibility report.',
+};
+// After the kill, this command returns revision 2 and WAITING_RECONCILIATION.
+// The recovered event on the new revision:
+// { type: 'operation.recovered',
+//   detail: { operationRevision: 1, staleForCurrentGoal: true } }
+```
+
+If the tool has no lookup contract, the run stays in `WAITING_RECONCILIATION`. **Reconcile outcome** records what you verified. It does not send or undo the write. If an execution fails with a write still in flight and the run is then cancelled, **Recover pending receipt** checks that write and leaves the run cancelled.
+
+## Comparison
+
+| | LangGraph checkpoint | Temporal | DBOS | Agent Revision Lab |
+| --- | --- | --- | --- | --- |
+| Resume after a process crash | Yes, from the checkpoint | Yes, from workflow history | Yes, checkpointed steps | Yes. DBOS on Postgres is the durable executor |
+| Human approval bound to the goal revision and the exact arguments | You encode it | You encode it | You encode it | Stored on the operation. Revise abandons unsent approvals |
+| A write whose response was lost | Your tool's retry policy | Your activity retry policy | Your step's retry policy | Intent is saved as `IN_FLIGHT` first. Recovery looks up that operation, or waits |
+| A receipt that arrives after the goal changed | Applied to the resumed graph | Applied to the workflow that is still open | Applied to the recovered step | Kept in the ledger. Flagged `staleForCurrentGoal`. It does not complete the new goal |
+| A place to watch the failure | You build the UI | Temporal Web shows workflows | Your own UI, or the DBOS console | Local workbench: revision, timeline, arguments, context estimate |
+
+LangGraph interrupts, Temporal activity idempotency, and DBOS transactions are the right tools for their jobs. This repo uses DBOS and adds the revision ledger on top. It does not replace those systems, and it does not claim a measured advantage over them. Background and attribution: [docs/references.md](docs/references.md).
 
 ## What is implemented
 
 | Area | In this alpha |
 | --- | --- |
-| Agent loop | Explicit stop reasons, paired tool calls/results, bounded model turns, deadline and per-call timeout; truncated arguments never execute |
+| Agent loop | Explicit stop reasons, paired tool calls and results, bounded turns, deadline, per-call timeout. Truncated arguments never execute |
 | Harness | Strict JSON Schema validation, tool allowlist, per-operation approval, bounded read retries, no automatic write redispatch |
-| Context | Trusted goal/version, grouped history, retained write receipts, tool-schema-aware token estimate, fail-closed oversized input |
+| Context | Trusted goal and revision, grouped history, retained write receipts, tool-schema-aware token estimate, fail-closed oversized input |
 | Recovery | Postgres operation ledger, DBOS durable steps, real `SIGKILL` regression, stale-result handling, operator reconciliation |
-| Deployment | Separate API/worker processes, shared Postgres, stable executor restart, explicit stopped-executor recovery |
-| Workbench | Goal revision, approval, timeline, context inspection, manual reconciliation, execution-error retry, redacted incident metadata |
+| Workbench | Goal revision, approval, timeline, context inspection, manual reconciliation, execution-error retry, redacted incident export |
 
-**Not yet claimed:** 10,000-agent capacity, automatic cross-worker failure detection, production authentication or tenant isolation, arbitrary-code isolation, exact provider token accounting, end-user adoption, or real-model quality benchmarks. The queue is capped at eight active workflows. Approval and reconciliation waits finish their short execution and release its slot; commands start a new execution and a separate durable deadline job expires unattended runs unless an in-flight write or execution error needs recovery first. This does not establish per-tenant fairness or throughput. See [roadmap](docs/roadmap.md).
-
-## A small core, a durable backend
+The queue allows eight active workflows. A run that is waiting for approval or reconciliation ends its short execution and releases the slot. A separate durable job expires unattended runs, unless an in-flight write or an execution error has to be recovered first. That is not a throughput or fairness result. See the [roadmap](docs/roadmap.md).
 
 ```text
 Model → validated tool call → revision-bound approval → persisted intent
                                                         ↓
                                                external tool service
                                                         ↓
-                     next model turn ← confirmed receipt / explicit uncertainty
+                     next model turn ← confirmed receipt, or an explicit unknown
 ```
 
-- [`src/engine.ts`](src/engine.ts): the loop and recovery decisions.
-- [`src/core.ts`](src/core.ts): context projection, parameter validation, deadlines, read retries.
-- [`src/store.ts`](src/store.ts): atomic commands, revision snapshots, approvals and event history.
-- [`src/durable.ts`](src/durable.ts): DBOS execution; no second task queue.
-- [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts): actual worker death and external HTTP call counts.
+- [`src/engine.ts`](src/engine.ts) — loop and recovery decisions
+- [`src/core.ts`](src/core.ts) — context, validation, deadlines, read retries
+- [`src/store.ts`](src/store.ts) — commands, revision snapshots, approvals, events
+- [`src/durable.ts`](src/durable.ts) — DBOS execution. There is no second task queue
+- [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) — worker death and outbound HTTP write counts
 
-The example compares two synthetic API versions. Its completion contract requires reading evidence, proposing a cited report, and confirming an approved publication. It is a reference harness to study and extend, not a generic agent SDK with a stable public API yet. Adapting it to a real tool requires an explicit effect and reconciliation contract; see [architecture](docs/architecture.md).
+The runnable example compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md). The package is not published to npm yet. Importing a small public API is tracked on the roadmap as a stable SDK surface.
 
 ## Optional real model
 
-Set `OPENAI_API_KEY` and an explicitly chosen `OPENAI_MODEL` in your shell, then launch the demo and select OpenAI. The adapter uses Chat Completions, tool calls and a 1,000-token output cap. The key stays in server/worker process environment and is not sent to the browser.
+Set `OPENAI_API_KEY` and an explicit `OPENAI_MODEL` in the server and worker environment, then choose OpenAI in the workbench. The adapter calls Chat Completions with tool calls and a 1,000-token output cap. The key stays in those processes.
 
-The wire protocol is tested with mocked responses. **No paid live model validation is claimed.** Token budgeting uses a labelled `o200k_base` estimate, not the provider's authoritative usage count. Account charges and provider rate limits remain your responsibility; model support varies.
+The wire protocol is tested with mocked responses. **No paid live model run is claimed.** The context budget is an `o200k_base` estimate of the serialized request, not the provider's usage count.
 
-## Verify the behavior
+## FAQ
+
+**Why would I use this instead of a LangGraph checkpointer, Temporal, or DBOS alone?**
+Use those when you need to resume a graph, a workflow, or a step. Use this when the hard part is the authorization: the user changed the goal, an approval was for the previous revision, or a write may already have landed. DBOS is already the executor underneath this repo.
+
+**Do I need an API key?**
+No. The default model is scripted and does not call an inference API. The workbench labels it **Scripted model**.
+
+**Does a command or a tool run exactly once?**
+A command with the same id and the same payload returns the stored result. A changed payload or an outdated `expectedRevision` conflicts. An external write is not claimed to be exactly-once. The worker does not send it a second time when the receipt is missing.
+
+**What if my tool cannot be queried?**
+The run waits in `WAITING_RECONCILIATION`. You record the outcome you checked at the destination. The harness does not guess and does not resend.
+
+**Can I expose the Compose demo?**
+Keep it on localhost. The database trusts every connection inside the Compose network, and the API is a single local user. Authentication and tenant isolation are on the [roadmap](docs/roadmap.md), before any hosted version.
+
+**Where do I start if I want to contribute?**
+A small, reproducible failure is the useful unit. See [CONTRIBUTING.md](CONTRIBUTING.md). Sanitized scenarios only: no credentials, production prompts, or private documents. The incident export drops goal text, prompts, reports, and operator notes, and it keeps ids and hashes. Read an export before you share it.
+
+## Verify
 
 ```sh
-npm run verify             # TypeScript, unit/UI tests, production build
-npm run test:integration    # disposable native PostgreSQL + real child workers
+npm run verify             # types, unit and UI tests, production build
+npm run test:integration   # disposable Postgres and real worker processes
 ```
 
-The integration runner creates its own temporary cluster unless `ARL_TEST_DATABASE_URL` is supplied. Use only a dedicated test database. It verifies both final state **and the number of actual outbound write requests**.
+The integration runner creates its own temporary cluster unless `ARL_TEST_DATABASE_URL` points at a dedicated test database. It checks final state and the number of outbound write requests.
 
 With the demo running and Microsoft Edge installed:
 
@@ -109,12 +225,4 @@ With the demo running and Microsoft Edge installed:
 ARL_E2E_URL=http://127.0.0.1:4317 node tests/e2e/smoke.mjs
 ```
 
-This launches a separate headless test browser; it does not use your personal browser profile. The browser smoke is a local release check; CI separately runs unit and real-Postgres integration tests. [Validation notes](docs/validation.md) distinguish mocked inference, real Postgres/HTTP/process faults, browser tests, and untested deployment claims.
-
-## Where this fits
-
-Pi, LangGraph, DBOS, Temporal and Restate already offer important execution or recovery capabilities. Agent fault injection tools also exist. This project does not claim to invent those concepts. It concentrates on how **goal revisions, approvals and uncertain writes interact**, with an inspectable reference implementation and regression scenarios.
-
-Pi's loop and context design informed the research; this code is independently implemented. DBOS provides the durable execution substrate. [References and attribution](docs/references.md).
-
-Ideas and reproducible failures are welcome. Please open an issue with a **sanitized** scenario and the invariant you expected. Do not upload credentials, production prompts or confidential documents. The export omits goal/prompt/report bodies and operator notes, but identifiers and hashes remain; inspect any report before sharing it.
+That launches a separate headless browser. It does not use your personal profile. [Validation notes](docs/validation.md) separate mocked inference, real Postgres, HTTP and process faults, browser checks, and claims that are not made.
