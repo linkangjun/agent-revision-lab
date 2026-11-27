@@ -1,0 +1,14 @@
+title: ""
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What you want to try, and which revision or receipt problem it is about. Synthetic examples only.
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: What you considered
+      description: LangGraph, Temporal, DBOS, or something else, if you already looked.

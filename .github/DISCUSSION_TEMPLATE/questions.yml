@@ -1,0 +1,20 @@
+title: ""
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Version, command, and what you expected. No API keys, prompts, or private data.
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - Scripted (no API key)
+        - OpenAI
+        - Not sure
+    validations:
+      required: true

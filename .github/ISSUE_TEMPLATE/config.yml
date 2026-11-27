@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Roadmap
+    url: https://github.com/linkangjun/agent-revision-lab/blob/main/docs/roadmap.md
+    about: Check what this alpha deliberately leaves unfinished before proposing a large feature.
+  - name: Good first issues
+    url: https://github.com/linkangjun/agent-revision-lab/issues?q=is%3Aopen+is%3Aissue+label%3A%22good%20first%20issue%22
+    about: Small, scoped work in the workbench, docs, or the OpenAI adapter.

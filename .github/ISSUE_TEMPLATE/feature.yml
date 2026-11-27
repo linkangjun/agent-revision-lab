@@ -1,0 +1,24 @@
+name: Feature
+description: Propose a small addition. Large runtime changes belong on the roadmap first.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The failure or missing step a user hits. Use a synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: What should be different, and which file or command you expect to touch.
+    validations:
+      required: true
+  - type: checkboxes
+    id: limits
+    attributes:
+      label: Limits
+      options:
+        - label: I am not asking for a second task queue, a production tenant boundary, or an exactly-once claim for arbitrary tools.
+          required: true
