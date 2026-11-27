@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 
+type ReplayHandle = { handle<T>(path: string, init?: RequestInit): Promise<T> };
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const replay = (globalThis as { __ARL_REPLAY__?: ReplayHandle }).__ARL_REPLAY__;
+  if (replay) return replay.handle<T>(path, init);
   const response = await fetch(path, init);
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);

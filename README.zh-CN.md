@@ -52,6 +52,10 @@ npm ci && npm run demo
 
 在批准前点击 **Revise goal**。旧提案变为 Abandoned，新报告需要一次新的批准。
 
+### 不安装也能看
+
+同一次目标修改录在 [`docs/try`](docs/try/index.html)。按钮在浏览器里逐步播放这段保存好的脚本运行：批准、修改目标、旧提案作废、成功。不会向服务器发请求。在 `main` 上为 `/docs` 目录打开 GitHub Pages 之后，页面在 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `node scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
+
 ## 故障走查
 
 下面的脚本打向已经跑起来的本地工作台。模型是脚本模型，报告服务是进程内的演示夹具。
@@ -197,6 +201,9 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 
 **需要 API Key 吗？**
 不需要。默认模型是脚本，不调用推理接口。工作台把它标成 **Scripted model**。
+
+**可以不要 Postgres 吗？**
+持久演示不行。DBOS 是唯一的任务后端，这个 Alpha 用 Postgres 保存账本、锁和 Worker 恢复。`npm run demo` 通过 `embedded-postgres` 启动临时数据库，不需要你自己安装 Postgres。`docs/try` 里的录制页面不需要 Docker，也不需要 Postgres。没有第二套内存队列。
 
 **命令或工具会恰好执行一次吗？**
 相同 id、相同参数的命令会返回已保存的结果。参数变了，或 `expectedRevision` 过期，会冲突。外部写入不声称恰好一次。回执缺失时，Worker 不会再发一次。

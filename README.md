@@ -52,6 +52,10 @@ In the workbench, try three scenarios:
 
 Click **Revise goal** before approval. The previous proposal becomes abandoned and the new report needs a new approval.
 
+### No install
+
+The same revision is recorded in [`docs/try`](docs/try/index.html). Buttons step through that saved scripted run in the browser: approval, revise, abandoned proposal, success. Nothing is sent to a server. After GitHub Pages is enabled for the `/docs` folder on `main`, the page is [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild it with `npm run build:replay` after `node scripts/capture-replay.mjs` against a running demo.
+
 ## Failure walkthrough
 
 The demo below talks to a workbench that is already running. The model is the scripted model. The report service is the in-process fixture.
@@ -197,6 +201,9 @@ Use those when you need to resume a graph, a workflow, or a step. Use this when 
 
 **Do I need an API key?**
 No. The default model is scripted and does not call an inference API. The workbench labels it **Scripted model**.
+
+**Can I skip Postgres?**
+The durable demo cannot. DBOS is the only task backend, and this alpha uses Postgres for the ledger, locks, and worker recovery. `npm run demo` starts a temporary database with `embedded-postgres` so you do not install Postgres yourself. The recorded page in `docs/try` is the view that needs neither Docker nor Postgres. There is no second in-memory queue.
 
 **Does a command or a tool run exactly once?**
 A command with the same id and the same payload returns the stored result. A changed payload or an outdated `expectedRevision` conflicts. An external write is not claimed to be exactly-once. The worker does not send it a second time when the receipt is missing.
