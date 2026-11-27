@@ -1,5 +1,6 @@
 import { chatMessage, chatTool, TransientError } from './core.js';
-import type { Message, Model, ModelReply, ToolCall } from './contracts.js';
+import type { Message, Model, ModelReply } from './contracts.js';
+import { parseOpenAICompletion } from './providers.js';
 
 const completed = (text: string): ModelReply => ({ stop: 'final', text, calls: [] });
 const invoke = (id: string, name: string, args: unknown): ModelReply => ({
@@ -81,34 +82,6 @@ function retryAfter(value: string | null): number | undefined {
   return Number.isFinite(time) ? Math.max(0, time - Date.now()) : undefined;
 }
 
-function parseCompletion(body: unknown): ModelReply {
-  const choices = object(body)?.choices;
-  const choice = Array.isArray(choices) ? object(choices[0]) : undefined;
-  if (!choice) throw new Error('OpenAI returned no completion choice');
-  const message = object(choice.message);
-  if (!message) throw new Error('OpenAI returned no assistant message');
-  const text = typeof message.content === 'string' ? message.content : '';
-  // Truncation can leave valid-looking but incomplete tool arguments.
-  if (choice.finish_reason === 'length') return { stop: 'length', text, calls: [] };
-  if (choice.finish_reason === 'stop' && (message.tool_calls == null ||
-    (Array.isArray(message.tool_calls) && !message.tool_calls.length))) return completed(text);
-  if (choice.finish_reason !== 'tool_calls' || !Array.isArray(message.tool_calls) || !message.tool_calls.length) {
-    throw new Error('OpenAI returned an unsupported completion outcome');
-  }
-  const ids = new Set<string>();
-  const calls = message.tool_calls.map((raw: unknown): ToolCall => {
-    const call = object(raw);
-    const fn = object(call?.function);
-    if (call?.type !== 'function' || typeof call.id !== 'string' || !call.id ||
-      ids.has(call.id) || typeof fn?.name !== 'string' || !fn.name || typeof fn.arguments !== 'string') {
-      throw new Error('OpenAI returned an invalid tool call');
-    }
-    ids.add(call.id);
-    return { id: call.id, name: fn.name, arguments: parse(fn.arguments) };
-  });
-  return { stop: 'tools', text, calls };
-}
-
 /** Opt-in adapter. The caller owns model selection, budgets, and retry policy. */
 export function createOpenAIModel(env: OpenAIEnvironment = {
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
@@ -152,7 +125,7 @@ export function createOpenAIModel(env: OpenAIEnvironment = {
         signal.throwIfAborted();
         throw new Error('OpenAI returned invalid JSON');
       });
-      const reply = parseCompletion(decoded);
+      const reply = parseOpenAICompletion(decoded);
       signal.throwIfAborted();
       return reply;
     },

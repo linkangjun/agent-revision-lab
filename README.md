@@ -186,7 +186,19 @@ Model → validated tool call → revision-bound approval → persisted intent
 - [`src/durable.ts`](src/durable.ts) — DBOS execution. There is no second task queue
 - [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) — worker death and outbound HTTP write counts
 
-The runnable example compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md). The package is not published to npm yet. Importing a small public API is tracked on the roadmap as a stable SDK surface.
+The runnable workbench compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md).
+
+## Use the decision helpers
+
+`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
+
+```sh
+npx tsx examples/plain-loop.ts
+npx tsx examples/mocked-providers.ts
+npx tsx examples/langgraph-node.ts
+```
+
+Details: [examples/README.md](examples/README.md). The npm package is not published. The tag workflow publishes only after an `NPM_TOKEN` secret exists. See [docs/publishing.md](docs/publishing.md).
 
 ## Optional real model
 

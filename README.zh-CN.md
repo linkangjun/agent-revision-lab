@@ -186,7 +186,19 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 - [`src/durable.ts`](src/durable.ts)：DBOS 执行。没有第二套任务队列
 - [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)：Worker 退出和实际 HTTP 写请求计数
 
-可运行的例子比较两个合成 API 版本。接到真实工具前，需要写明副作用，以及查询接口或人工对账契约。见[架构说明](docs/architecture.md)。npm 包尚未发布。可导入的小公开 API 在路线图里，作为稳定 SDK 表面跟踪。
+可运行的工作台比较两个合成 API 版本。接到真实工具前，需要写明副作用，以及查询接口或人工对账契约。见[架构说明](docs/architecture.md)。
+
+## 使用决策辅助函数
+
+`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
+
+```sh
+npx tsx examples/plain-loop.ts
+npx tsx examples/mocked-providers.ts
+npx tsx examples/langgraph-node.ts
+```
+
+说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。
 
 ## 可选：真实模型
 

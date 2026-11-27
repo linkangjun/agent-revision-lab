@@ -1,8 +1,23 @@
 {
   "name": "agent-revision-lab",
   "version": "0.1.0-alpha.3",
-  "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE",
+    "docs/roadmap.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A durable agent harness and workbench for changing goals, stale approvals, and uncertain tool outcomes.",
   "license": "MIT",
   "engines": {
@@ -16,7 +31,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run --exclude 'tests/integration/**'",
     "test:integration": "tsx scripts/test-integration.ts",
-    "verify": "npm run typecheck && npm test && npm run build",
+    "examples": "tsx examples/plain-loop.ts && tsx examples/mocked-providers.ts && tsx examples/langgraph-node.ts",
+    "verify": "npm run typecheck && npm test && npm run examples && npm run build",
     "start": "node dist/src/server.js",
     "demo": "npm run build && tsx scripts/demo.ts"
   },
