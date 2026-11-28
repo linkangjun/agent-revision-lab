@@ -90,12 +90,14 @@ describe('Agent Revision Lab workbench', () => {
     const user = userEvent.setup();
     render(<Workbench />);
     await user.click(await screen.findByRole('button', { name: 'Revise goal' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Revised goal'));
     await user.clear(screen.getByLabelText('Revised goal'));
     await user.type(screen.getByLabelText('Revised goal'), 'Also check pagination');
     await user.click(screen.getByRole('button', { name: 'Save revision' }));
     await waitFor(() => expect(commands[0]).toMatchObject({ kind: 'revise', goal: 'Also check pagination', expectedRevision: 2 }));
     await user.click(screen.getByRole('button', { name: 'Cancel run' }));
     expect(commands).toHaveLength(1);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Cancel this run' }));
     await user.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
     await waitFor(() => expect(commands[1]).toMatchObject({ kind: 'cancel', expectedRevision: 2 }));
   });
@@ -107,6 +109,7 @@ describe('Agent Revision Lab workbench', () => {
     render(<Workbench />);
     await user.click(await screen.findByRole('button', { name: 'Reconcile outcome' }));
     const form = screen.getByRole('form', { name: 'Reconcile the write' });
+    expect(document.activeElement).toBe(within(form).getByLabelText('Observed outcome'));
     const submit = within(form).getByRole('button', { name: 'Record outcome' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     await user.selectOptions(within(form).getByLabelText('Observed outcome'), 'applied');
@@ -118,6 +121,27 @@ describe('Agent Revision Lab workbench', () => {
       kind: 'reconcile', expectedRevision: 2, operationId: unknown.id,
       resolution: 'applied', note: 'The destination lists the original write.',
     }));
+  });
+
+  it('keeps focus and announces a stale revision when the open form refreshes', async () => {
+    const snapshot = detail();
+    const commands = backend(snapshot);
+    const user = userEvent.setup();
+    render(<Workbench />);
+    await user.click(await screen.findByRole('button', { name: 'Revise goal' }));
+    const field = screen.getByLabelText('Revised goal');
+    await user.clear(field);
+    await user.type(field, 'Keep this unfinished revision');
+    snapshot.run = { ...run, revision: 3, goal: 'A revision from another client' };
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(
+      'The run changed while this form was open.'
+    ), { timeout: 3500 });
+    expect(document.activeElement).toBe(field);
+    expect((field as HTMLTextAreaElement).value).toBe('Keep this unfinished revision');
+    const save = screen.getByRole('button', { name: 'Save revision' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await user.click(save);
+    expect(commands).toHaveLength(0);
   });
 
   it('shows a failed command and keeps its idempotency key for retry', async () => {

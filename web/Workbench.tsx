@@ -151,7 +151,12 @@ function CommandPanel({ form, run, operation, busy, onClose, onSubmit }: {
   const [resolution, setResolution] = useState<'' | 'applied' | 'not_applied'>('');
   const [checked, setChecked] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { title.current?.focus(); }, []);
+  const revisedGoal = useRef<HTMLTextAreaElement>(null);
+  const observedOutcome = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    const target = form.kind === 'revise' ? revisedGoal.current : form.kind === 'reconcile' ? observedOutcome.current : title.current;
+    target?.focus();
+  }, [form.kind]);
   const stale = form.revision !== run.revision || (form.kind === 'reconcile' ? operation?.state !== 'UNKNOWN' : terminal.has(run.status));
   const heading = form.kind === 'revise' ? 'Revise the goal' : form.kind === 'cancel' ? 'Cancel this run' : 'Reconcile the write';
   const canSubmit = !stale && (form.kind === 'revise' ? !!goal.trim() && goal.trim() !== run.goal : form.kind === 'cancel' ? true : !!resolution && !!note.trim() && checked);
@@ -172,13 +177,13 @@ function CommandPanel({ form, run, operation, busy, onClose, onSubmit }: {
       {form.kind === 'revise' && <>
         <p className="hint">This starts a new goal revision. Existing approvals belong to the previous goal.</p>
         <label htmlFor="revised-goal">Revised goal</label>
-        <textarea id="revised-goal" rows={3} maxLength={4000} required value={goal} onChange={event => setGoal(event.target.value)} />
+        <textarea ref={revisedGoal} id="revised-goal" rows={3} maxLength={4000} required value={goal} onChange={event => setGoal(event.target.value)} />
       </>}
       {form.kind === 'cancel' && <p className="hint">Cancel further work on revision {form.revision}. A tool write already sent may still take effect.</p>}
       {form.kind === 'reconcile' && <>
         <p className="hint">Check the destination first. Record the outcome of <code>{operationLabel(form.operationId, run.id)}</code> for operation revision {operation?.revision ?? '—'}.</p>
         <label htmlFor="resolution">Observed outcome</label>
-        <select id="resolution" required value={resolution} onChange={event => { setResolution(event.target.value as typeof resolution); setChecked(false); }}>
+        <select ref={observedOutcome} id="resolution" required value={resolution} onChange={event => { setResolution(event.target.value as typeof resolution); setChecked(false); }}>
           <option value="">Choose an outcome…</option>
           <option value="applied">Write was applied</option>
           <option value="not_applied">Write was not applied</option>
