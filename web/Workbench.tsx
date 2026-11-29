@@ -205,11 +205,16 @@ function Inspector({ detail, commandBusy, onApprove, onReconcile }: {
   return <aside className="inspector" aria-label="Run details">
     <section className="inspector-section">
       <span className="eyebrow accent">03 / EFFECTS</span><h2>Operations</h2>
+      <p className="hint">Run deadline · <time dateTime={run.deadline} title={run.deadline}>{eventTime.format(new Date(run.deadline))}</time></p>
       {operations.length === 0 && <p className="hint">Tool writes will appear here.</p>}
       <div className="operations">
         {operations.map(operation => <article key={operation.id} className="operation">
           <div className="operation-meta"><span className="revision">REV {operation.revision}</span><span className={'operation-state state-' + operation.state.toLowerCase()}>{eventTitle(operation.state)}</span></div>
+          {operation.state === 'ABANDONED' && operation.revision < run.revision &&
+            <p className="hint">The goal is now revision {run.revision}; this earlier proposal is abandoned.</p>}
           <h3>{operation.tool}</h3>
+          {operation.state === 'APPROVED' && operation.approvedUntil &&
+            <p className="hint">Approval expires · <time dateTime={operation.approvedUntil} title={operation.approvedUntil}>{eventTime.format(new Date(operation.approvedUntil))}</time></p>}
           <p className="hint">{operation.attempts} {operation.attempts === 1 ? 'attempt' : 'attempts'} · <code title={operation.id}>{operationLabel(operation.id, run.id)}</code></p>
           <details open={operation.state === 'PROPOSED' && operation.revision === run.revision ? true : undefined}><summary>Arguments</summary><ArgumentsPreview operation={operation} /></details>
           {operation.result != null && <details><summary>Result</summary><Json value={operation.result} /></details>}

@@ -85,6 +85,52 @@ describe('Agent Revision Lab workbench', () => {
     expect(screen.getByRole('link', { name: 'Export trace' }).getAttribute('href')).toBe('/api/runs/' + run.id + '/export');
   });
 
+  it('explains an abandoned earlier proposal while keeping the current proposal approvable', async () => {
+    backend(detail({ operations: [
+      { ...operation, id: 'old-proposal', revision: 1, state: 'ABANDONED' }, operation,
+    ] }));
+    render(<Workbench />);
+    const explanation = await screen.findByText('The goal is now revision 2; this earlier proposal is abandoned.');
+    const previous = explanation.closest('article')!;
+    expect(within(previous).queryByRole('button', { name: 'Approve write' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Approve write' })).toHaveLength(1);
+  });
+
+  it('does not attribute a same-revision abandoned operation to a goal change', async () => {
+    backend(detail({ operations: [{ ...operation, state: 'ABANDONED' }] }));
+    render(<Workbench />);
+    await screen.findByRole('heading', { name: run.goal });
+    expect(screen.queryByText(/this earlier proposal is abandoned/)).toBeNull();
+  });
+
+  it('shows the deadline once and expiry only for an approved operation', async () => {
+    const deadline = '2026-11-09T00:15:00.000Z';
+    const approvedUntil = '2026-11-09T00:05:00.000Z';
+    backend(detail({ run: { ...run, deadline }, operations: [
+      { ...operation, state: 'APPROVED', approvedUntil },
+      { ...operation, id: 'old-approved', revision: 1, state: 'CONFIRMED', approvedUntil },
+    ] }));
+    render(<Workbench />);
+    const label = await screen.findByText('Run deadline', { exact: false });
+    expect(screen.getAllByText('Run deadline', { exact: false })).toHaveLength(1);
+    const deadlineTime = label.querySelector('time')!;
+    const expiry = screen.getByText('Approval expires', { exact: false });
+    expect(screen.getAllByText('Approval expires', { exact: false })).toHaveLength(1);
+    const expiryTime = expiry.querySelector('time')!;
+    expect(deadlineTime.getAttribute('datetime')).toBe(deadline);
+    expect(expiryTime.getAttribute('datetime')).toBe(approvedUntil);
+    const format = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    expect(deadlineTime.textContent).toBe(format.format(new Date(deadline)));
+    expect(expiryTime.textContent).toBe(format.format(new Date(approvedUntil)));
+  });
+
+  it('omits expiry when an approved operation has no timestamp', async () => {
+    backend(detail({ operations: [{ ...operation, state: 'APPROVED', approvedUntil: null }] }));
+    render(<Workbench />);
+    await screen.findByRole('heading', { name: run.goal });
+    expect(screen.queryByText('Approval expires', { exact: false })).toBeNull();
+  });
+
   it('sends revision changes and requires cancellation confirmation', async () => {
     const commands = backend(detail());
     const user = userEvent.setup();
