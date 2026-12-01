@@ -7,6 +7,7 @@ import { Store, Invalid, Conflict, Missing } from './store.js';
 import { createRuntimeClient } from './durable.js';
 import type { Command, Operation, Scenario } from './contracts.js';
 import { canonicalHash } from './core.js';
+import { eventTitle } from './event-title.js';
 
 const sameSecret = (a: string, b: string) => { const x=Buffer.from(a), y=Buffer.from(b); return x.length === y.length && timingSafeEqual(x,y); };
 async function body(req: IncomingMessage): Promise<any> {
@@ -75,7 +76,7 @@ export async function startServer(options: {databaseUrl: string; internalToken: 
         if (action === 'export' && req.method === 'GET') {
           const detail = await store.detail(id);
           const safeFields = new Set(['operationId','operationRevision','staleForCurrentGoal','epoch','argsHash','expiresAt','automaticRedispatch','previousRevision','approvalsInvalidated','inFlightCannotBeRetracted','estimatedTokens','omittedMessages','tokenCounter','turn','model','scenario','reason','tool','evidenceCount','tools','responseRevision','resolution']);
-          const exported = {format:'agent-revision-lab/incident-v1',version:'0.1.0-alpha.3',redaction:'Goal, prompts, tool inputs/results, reports and operator notes omitted. Identifiers and hashes retained. This is diagnostic metadata, not deterministic model replay.',run:{id,revision:detail.run.revision,status:detail.run.status,model:detail.run.model,scenario:detail.run.scenario},operations:detail.operations.map(o => ({id:o.id,revision:o.revision,state:o.state,argsHash:o.argsHash,attempts:o.attempts})),events:detail.events.map(e => ({...e,detail:Object.fromEntries(Object.entries(e.detail).filter(([k]) => safeFields.has(k)))}))};
+          const exported = {format:'agent-revision-lab/incident-v1',version:'0.1.0-alpha.3',redaction:'Goal, prompts, tool inputs/results, reports and operator notes omitted. Identifiers and hashes retained. This is diagnostic metadata, not deterministic model replay.',run:{id,revision:detail.run.revision,status:detail.run.status,model:detail.run.model,scenario:detail.run.scenario},operations:detail.operations.map(o => ({id:o.id,revision:o.revision,state:o.state,argsHash:o.argsHash,attempts:o.attempts})),events:detail.events.map(e => ({...e,title:eventTitle(e.type),detail:Object.fromEntries(Object.entries(e.detail).filter(([k]) => safeFields.has(k)))}))};
           res.setHeader('content-disposition',`attachment; filename="incident-${id}.json"`);json(res,200,exported);return;
         }
       }

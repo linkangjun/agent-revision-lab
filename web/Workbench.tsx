@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Command, Operation, Run, RunDetail, RunEvent, Scenario } from '../src/contracts';
+import { eventTitle } from '../src/event-title.js';
 import { errorMessage, post, usePolling } from './api';
 
 const sampleGoal = 'Compare stable v1 and v2, exclude beta, and publish a cited compatibility report.';
@@ -116,11 +117,6 @@ function NewRun({ onCreate, onBack }: { onCreate: (id: string) => void; onBack?:
       </fieldset>
     </form>
   </main>;
-}
-
-function eventTitle(type: string) {
-  const words = type.replace(/[_\-.]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const eventTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });

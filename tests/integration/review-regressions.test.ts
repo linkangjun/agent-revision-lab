@@ -144,18 +144,24 @@ describe('Release regressions on Postgres', () => {
     const [operation] = await store.operations(id);
     expect(operation).toMatchObject({ callId: privateCallId, args: { report: privateReport } });
 
+    await store.command(id, { kind: 'revise', commandId: 'revise', expectedRevision: 1, goal: revisedGoal });
+
     const response = await fetch(origin + '/api/runs/' + id + '/export');
     expect(response.status).toBe(200);
     const raw = await response.text();
-    for (const secret of [privateName, privateCallId, privateReport]) expect(raw).not.toContain(secret);
+    for (const secret of [goal, revisedGoal, privateName, privateCallId, privateReport]) expect(raw).not.toContain(secret);
     expect(JSON.parse(raw)).toMatchObject({
       format: 'agent-revision-lab/incident-v1',
-      run: { id, status: 'WAITING_APPROVAL' },
-      operations: [expect.objectContaining({ id: operation.id, state: 'PROPOSED' })],
+      run: { id, revision: 2, status: 'RUNNING' },
+      operations: [expect.objectContaining({ id: operation.id, state: 'ABANDONED', argsHash: operation.argsHash })],
       events: expect.arrayContaining([
         expect.objectContaining({ type: 'model.tools_requested', detail: { tools: ['unknown', 'inspect_specs'] } }),
         expect.objectContaining({ type: 'tool.rejected', detail: { tool: 'unknown', reason: 'invalid_arguments' } }),
         expect.objectContaining({ type: 'operation.proposed', detail: expect.objectContaining({ operationId: operation.id }) }),
+        expect.objectContaining({
+          type: 'goal.revised', title: 'Goal revised', runId: id, revision: 2,
+          detail: { previousRevision: 1, approvalsInvalidated: true },
+        }),
       ]),
     });
   });

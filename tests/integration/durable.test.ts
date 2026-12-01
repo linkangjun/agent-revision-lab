@@ -382,6 +382,12 @@ describe.skipIf(!databaseUrl)('durable workflow on a disposable PostgreSQL datab
     expect(JSON.stringify(exported.data)).not.toContain(note);
     expect(JSON.stringify(exported.data)).not.toContain(fixtureGoal);
     expect(JSON.stringify(exported.data)).not.toContain(JSON.stringify(done.reports[0].report));
+    expect(exported.data).toMatchObject({
+      events: expect.arrayContaining([expect.objectContaining({
+        type: 'operation.manually_reconciled', title: 'Operation manually reconciled',
+        detail: { operationId: op.id, resolution: 'applied' },
+      })]),
+    });
   }, 60_000);
 
   it.skipIf(process.platform === 'win32')('recovers a SIGKILL after the effect without advancing the revised goal', async () => {
