@@ -204,7 +204,7 @@ Details: [examples/README.md](examples/README.md). The npm package is not publis
 
 Set `OPENAI_API_KEY` and an explicit `OPENAI_MODEL` in the server and worker environment, then choose OpenAI in the workbench. The adapter calls Chat Completions with tool calls and a 1,000-token output cap. The key stays in those processes.
 
-The wire protocol is tested with mocked responses. **No paid live model run is claimed.** The context budget is an `o200k_base` estimate of the serialized request, not the provider's usage count.
+The wire protocol is tested with mocked responses. **No paid live model run is claimed.** The context budget is an `o200k_base` estimate of the serialized request, not the provider's usage count. When OpenAI returns both counts, the Workbench shows prompt and completion tokens for the displayed request separately. This is per request, not a run total, bill, or budget.
 
 ## FAQ
 

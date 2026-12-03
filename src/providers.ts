@@ -22,16 +22,24 @@ function toolCall(id: string, name: string, args: unknown, ids: Set<string>): To
 
 /** Map one Chat Completions response into a harness reply. Truncated output carries no calls. */
 export function parseOpenAICompletion(body: unknown): ModelReply {
-  const choices = object(body)?.choices;
+  const response = object(body);
+  const choices = response?.choices;
   const choice = Array.isArray(choices) ? object(choices[0]) : undefined;
   if (!choice) throw new Error('OpenAI returned no completion choice');
   const message = object(choice.message);
   if (!message) throw new Error('OpenAI returned no assistant message');
   const text = typeof message.content === 'string' ? message.content : '';
-  if (choice.finish_reason === 'length') return { stop: 'length', text, calls: [] };
+  const usage = object(response?.usage);
+  const promptTokens = usage?.prompt_tokens;
+  const completionTokens = usage?.completion_tokens;
+  const isCount = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  const metadata = isCount(promptTokens) && isCount(completionTokens)
+    ? { usage: { promptTokens, completionTokens } } : {};
+  if (choice.finish_reason === 'length') return { stop: 'length', text, calls: [], ...metadata };
   if (choice.finish_reason === 'stop' && (message.tool_calls == null ||
     (Array.isArray(message.tool_calls) && !message.tool_calls.length))) {
-    return { stop: 'final', text, calls: [] };
+    return { stop: 'final', text, calls: [], ...metadata };
   }
   if (choice.finish_reason !== 'tool_calls' || !Array.isArray(message.tool_calls) || !message.tool_calls.length) {
     throw new Error('OpenAI returned an unsupported completion outcome');
@@ -45,7 +53,7 @@ export function parseOpenAICompletion(body: unknown): ModelReply {
     }
     return toolCall(call.id, fn.name, parseJson(fn.arguments), ids);
   });
-  return { stop: 'tools', text, calls };
+  return { stop: 'tools', text, calls, ...metadata };
 }
 
 /** Map one Anthropic Messages response. A max_tokens stop drops any partial tool use. */

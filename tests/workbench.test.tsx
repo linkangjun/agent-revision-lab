@@ -70,6 +70,24 @@ describe('Agent Revision Lab workbench', () => {
     expect(screen.getByText(/3 messages omitted/)).toBeTruthy();
   });
 
+  it.each([
+    { usage: { promptTokens: 317, completionTokens: 42 } },
+    { usage: undefined },
+  ])('shows only the available counts for the displayed request (%j)', async ({ usage }) => {
+    backend(detail({ run: { ...run, model: 'openai', context: {
+      ...run.context!, tokenCounter: 'o200k_base serialized request estimate', ...(usage ? { usage } : {}),
+    } } }));
+    render(<Workbench />);
+    await screen.findByText(/o200k_base serialized request estimate/);
+    const meter = screen.getByRole('meter', { name: 'Estimated context usage' });
+    expect(meter.getAttribute('value')).toBe('202');
+    if (usage) {
+      expect(screen.getByText('Provider usage for this request: 317 prompt tokens · 42 completion tokens')).toBeTruthy();
+    } else {
+      expect(screen.queryByText(/Provider usage for this request/)).toBeNull();
+    }
+  });
+
   it('binds approval to the displayed current operation and revision', async () => {
     const commands = backend(detail({ operations: [{ ...operation, id: 'operation-stale', revision: 1 }, operation] }));
     const user = userEvent.setup();

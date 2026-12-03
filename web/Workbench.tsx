@@ -226,6 +226,7 @@ function Inspector({ detail, commandBusy, onApprove, onReconcile }: {
         <div className="meter-line"><strong>{context.estimatedTokens.toLocaleString()}</strong><span>/ {context.limit.toLocaleString()} estimated tokens</span></div>
         <meter aria-label="Estimated context usage" min={0} max={Math.max(1, context.limit)} value={context.estimatedTokens} />
         <p className="hint">{context.omittedMessages} {context.omittedMessages === 1 ? 'message' : 'messages'} omitted · {context.tokenCounter}</p>
+        {context.usage && <p className="hint">Provider usage for this request: {context.usage.promptTokens.toLocaleString()} prompt tokens · {context.usage.completionTokens.toLocaleString()} completion tokens</p>}
         <details><summary>Projected messages</summary><Json value={context.messages} /></details>
       </> : <p className="hint">The first model input has not been recorded.</p>}
     </section>

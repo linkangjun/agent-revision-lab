@@ -1,5 +1,5 @@
 export type {
-  Command, ContextProjection, Message, Model, ModelReply, Operation, Run, RunDetail, RunEvent, RunStatus,
+  Command, ContextProjection, Message, Model, ModelReply, Operation, ProviderUsage, Run, RunDetail, RunEvent, RunStatus,
   Scenario, ToolCall, ToolSpec,
 } from './contracts.js';
 export {

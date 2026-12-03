@@ -38,12 +38,15 @@ describe('scripted model', () => {
 
 describe('OpenAI wire adapter (simulated HTTP)', () => {
   it('serializes the paired result and preserves the provider call ID', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ choices: [{
-      finish_reason: 'tool_calls',
-      message: { content: null, tool_calls: [{
-        id: 'new-call', type: 'function', function: { name: 'inspect_specs', arguments: '{"includePagination":true}' },
-      }] },
-    }] }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      usage: { prompt_tokens: 321, completion_tokens: 0, total_tokens: 321 },
+      choices: [{
+        finish_reason: 'tool_calls',
+        message: { content: null, tool_calls: [{
+          id: 'new-call', type: 'function', function: { name: 'inspect_specs', arguments: '{"includePagination":true}' },
+        }] },
+      }],
+    }));
     vi.stubGlobal('fetch', fetchMock);
     const model = openAI();
     const messages: Message[] = [goal,
@@ -63,7 +66,23 @@ describe('OpenAI wire adapter (simulated HTTP)', () => {
         { role: 'tool', tool_call_id: 'prev' },
       ],
     });
+    expect(next.usage).toEqual({ promptTokens: 321, completionTokens: 0 });
     expect(next.calls).toEqual([{ id: 'new-call', name: 'inspect_specs', arguments: { includePagination: true } }]);
+  });
+
+  it.each([
+    { prompt_tokens: 321 },
+    { prompt_tokens: '321', completion_tokens: 3 },
+    { prompt_tokens: 321, completion_tokens: -1 },
+    { prompt_tokens: 321, completion_tokens: 1.5 },
+    { prompt_tokens: Number.MAX_SAFE_INTEGER + 1, completion_tokens: 3 },
+  ])('ignores invalid optional counts without discarding a valid reply (%j)', async usage => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+      choices: [{ finish_reason: 'stop', message: { content: 'done' } }], usage,
+    })));
+    await expect(openAI().respond([goal], tools, signal)).resolves.toStrictEqual({
+      stop: 'final', text: 'done', calls: [],
+    });
   });
 
   it('never passes calls from truncated output to the executor', async () => {
