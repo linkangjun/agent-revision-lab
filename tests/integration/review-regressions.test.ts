@@ -122,6 +122,96 @@ describe('Release regressions on Postgres', () => {
     expect(await response.json()).toEqual([{ revision: 1, snapshot: before }]);
   });
 
+  it('keeps provider usage with its own request estimate and out of the incident export', async () => {
+    const usage = { promptTokens: 321, completionTokens: 17 };
+    const privateModelText = 'synthetic-private-model-analysis';
+    const respond = vi.fn<Model['respond']>()
+      .mockResolvedValueOnce({
+        stop: 'tools', text: privateModelText, usage,
+        calls: [{ id: 'inspect', name: 'inspect_specs', arguments: { includePagination: false } }],
+      })
+      .mockResolvedValueOnce({ stop: 'final', text: 'No report was published.', calls: [] });
+    const effects = stubEffects();
+    const engine = new Engine(store, { model: { name: 'fixture', respond }, effects });
+    const id = await create();
+    await engine.tick(id);
+
+    const response = await fetch(origin + '/api/runs/' + id);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      run: {
+        turns: 1,
+        context: {
+          messages: respond.mock.calls[0][0],
+          estimatedTokens: expect.any(Number),
+          tokenCounter: 'o200k_base serialized request estimate',
+          usage,
+        },
+      },
+    });
+
+    const exported = await fetch(origin + '/api/runs/' + id + '/export');
+    expect(exported.status).toBe(200);
+    const raw = await exported.text();
+    for (const secret of [goal, privateModelText, '"usage"', '"promptTokens"', '"completionTokens"']) {
+      expect(raw).not.toContain(secret);
+    }
+
+    await engine.tick(id); // Execute the synthetic read.
+    await engine.tick(id); // Request and accept a model reply without usage.
+    const next = await store.get(id);
+    expect(next.turns).toBe(2);
+    expect(next.context?.messages).toEqual(respond.mock.calls[1][0]);
+    expect(next.context).not.toHaveProperty('usage');
+    expect(effects.publish).not.toHaveBeenCalled();
+  });
+
+  it('does not attach late model usage to the revised goal or its archived estimate', async () => {
+    const entered = deferred<void>();
+    const reply = deferred<ModelReply>();
+    const late: ModelReply = {
+      stop: 'final', text: 'Late response for the original goal.', calls: [],
+      usage: { promptTokens: 321, completionTokens: 17 },
+    };
+    const respond = vi.fn<Model['respond']>()
+      .mockImplementationOnce(() => { entered.resolve(); return reply.promise; })
+      .mockResolvedValueOnce({ stop: 'final', text: 'Current response without usage.', calls: [] });
+    const effects = stubEffects();
+    const engine = new Engine(store, { model: { name: 'fixture', respond }, effects });
+    const id = await create();
+    const ticking = engine.tick(id);
+    try {
+      await Promise.race([
+        entered.promise,
+        ticking.then(() => { throw new Error('Engine returned before requesting a model reply'); }),
+      ]);
+      const revised = await store.command(id, {
+        kind: 'revise', commandId: 'while-model-in-flight', expectedRevision: 1, goal: revisedGoal,
+      });
+      expect(revised).toMatchObject({ revision: 2, context: null });
+    } finally {
+      reply.resolve(late);
+      await ticking;
+    }
+
+    const after = await store.detail(id);
+    expect(after.run).toMatchObject({ revision: 2, context: null, messages: [], final: null });
+    expect(after.events).toContainEqual(expect.objectContaining({
+      type: 'model.result_stale', detail: { responseRevision: 1 },
+    }));
+    const archived = await fetch(origin + '/api/runs/' + id + '/revisions');
+    expect(archived.status).toBe(200);
+    const [entry] = await archived.json();
+    expect(entry).toMatchObject({ revision: 1, snapshot: { context: { messages: respond.mock.calls[0][0] } } });
+    expect(entry.snapshot.context).not.toHaveProperty('usage');
+
+    await engine.tick(id);
+    const current = await store.get(id);
+    expect(current.context?.messages).toEqual(respond.mock.calls[1][0]);
+    expect(current.context).not.toHaveProperty('usage');
+    expect(effects.publish).not.toHaveBeenCalled();
+  });
+
   it('exports diagnostic events without disclosing model-controlled names and call IDs', async () => {
     const privateName = 'synthetic-private-tool-name';
     const privateCallId = 'synthetic-private-call-id';
@@ -214,7 +304,10 @@ describe('Release regressions on Postgres', () => {
     });
 
     const ticking = engine.tick(id);
-    const finalReply: ModelReply = { stop: 'final', text: 'Late response must not be stored.', calls: [] };
+    const finalReply: ModelReply = {
+      stop: 'final', text: 'Late response must not be stored.', calls: [],
+      usage: { promptTokens: 321, completionTokens: 17 },
+    };
     try {
       await Promise.race([
         entered.promise,
@@ -244,6 +337,8 @@ describe('Release regressions on Postgres', () => {
     const { run, events } = await store.detail(id);
     expect(run).toMatchObject({ status: 'EXPIRED', final: null, error: null });
     expect(run.messages.map(message => message.content)).not.toContain(finalReply.text);
+    expect(run.context?.estimatedTokens).toBeGreaterThan(0);
+    expect(run.context).not.toHaveProperty('usage');
     expect(events.map(event => event.type)).toContain('run.expired');
     expect(events.map(event => event.type)).not.toContain('run.succeeded');
   });

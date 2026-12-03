@@ -157,19 +157,23 @@ export class Engine {
       catch {
         await mutate(async (live, c) => { if (live.revision === run.revision && !terminal(live.status)) { live.status = 'FAILED'; live.error = 'Required context cannot fit the configured budget'; await this.store.event(c, live, 'context.rejected'); } }); return 'continue';
       }
-      const canCall = await mutate(async (live, c) => {
-        if (live.revision !== run.revision || terminal(live.status)) return false;
-        if (Date.parse(live.deadline) <= Date.now()) { live.status = 'EXPIRED'; await this.store.event(c, live, 'run.expired'); return false; }
+      const requestedTurn = await mutate(async (live, c) => {
+        if (live.revision !== run.revision || terminal(live.status)) return null;
+        if (Date.parse(live.deadline) <= Date.now()) { live.status = 'EXPIRED'; await this.store.event(c, live, 'run.expired'); return null; }
         live.turns++; live.context = projected; live.status = 'RUNNING';
-        await this.store.event(c, live, 'model.requested', { turn: live.turns, estimatedTokens: projected.estimatedTokens, omittedMessages: projected.omittedMessages, tokenCounter: projected.tokenCounter }); return true;
+        await this.store.event(c, live, 'model.requested', { turn: live.turns, estimatedTokens: projected.estimatedTokens, omittedMessages: projected.omittedMessages, tokenCounter: projected.tokenCounter }); return live.turns;
       });
-      if (!canCall) return 'continue';
+      if (requestedTurn === null) return 'continue';
       try {
         const model = this.options.model ?? (run.model === 'openai' ? createOpenAIModel() : scriptedModel);
         const reply = await withTimeout(s => model.respond(projected.messages, tools, s), Math.min(this.options.callTimeoutMs ?? 30_000, Math.max(1, Date.parse(run.deadline) - Date.now())), controller.signal);
         await mutate(async (live, c) => {
-          if (live.revision !== run.revision || terminal(live.status)) { await this.store.event(c, live, 'model.result_stale', { responseRevision: run.revision }); return; }
+          if (live.revision !== run.revision || live.turns !== requestedTurn || terminal(live.status)) { await this.store.event(c, live, 'model.result_stale', { responseRevision: run.revision }); return; }
           if (Date.parse(live.deadline) <= Date.now()) { live.status = 'EXPIRED'; await this.store.event(c, live, 'run.expired'); return; }
+          if (live.context && reply.usage) {
+            const { promptTokens, completionTokens } = reply.usage;
+            live.context.usage = { promptTokens, completionTokens };
+          }
           if (reply.stop === 'length') { live.status = 'FAILED'; live.error = 'Model output was truncated; no tool arguments were executed'; await this.store.event(c, live, 'model.truncated'); return; }
           if (reply.stop === 'tools') {
             if (!reply.calls.length || reply.calls.length > 8 || new Set(reply.calls.map(x => x.id)).size !== reply.calls.length || reply.calls.some(x => !/^[\w-]{1,128}$/.test(x.id) || live.messages.some(m => m.toolCalls?.some(t => t.id === x.id)))) {

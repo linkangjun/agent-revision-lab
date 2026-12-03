@@ -9,7 +9,8 @@ The alpha is a working reference, not a finished production runtime. Future work
 - [x] Scripted scenario and optional OpenAI protocol adapter.
 - [ ] Independent users reproducing their own tool failures; stable SDK surface.
 - [ ] Live-model integration validation with an explicitly budgeted test account.
-- [ ] Provider-authoritative token/usage accounting and monetary budgets.
+- [x] Per-request OpenAI usage beside the local context estimate when both counts are returned.
+- [ ] Run-level usage accounting and monetary budgets.
 - [ ] Artifact storage and provenance-preserving semantic summaries beyond grouped history trimming.
 - [ ] Secure multi-user deployment and authentication before any hosted version.
 - [x] Short executions that release queue capacity while waiting, with durable deadline checks.
