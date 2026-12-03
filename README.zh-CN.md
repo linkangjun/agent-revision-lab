@@ -12,7 +12,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
 [![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#常见问题)
 
-[快速开始](#快速开始) · [故障走查](#故障走查) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
+[快速开始](#快速开始) · [在线演示](https://linkangjun.github.io/agent-revision-lab/try/) · [故障走查](#故障走查) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -54,7 +54,7 @@ npm ci && npm run demo
 
 ### 不安装也能看
 
-同一次目标修改录在 [`docs/try`](docs/try/index.html)。按钮在浏览器里逐步播放这段保存好的脚本运行：批准、修改目标、旧提案作废、成功。不会向服务器发请求。在 `main` 上为 `/docs` 目录打开 GitHub Pages 之后，页面在 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `node scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
+同一次目标修改录在 [`docs/try`](docs/try/index.html)。按钮在浏览器里逐步播放这段保存好的脚本运行：批准、修改目标、旧提案作废、成功。不会向服务器发请求。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `node scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
 
 ## 故障走查
 
@@ -190,12 +190,13 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 
 ## 使用决策辅助函数
 
-`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
+`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。`examples/vercel-ai-sdk-tool.ts` 把同样的批准检查放在 Vercel AI SDK 的 `tool()` 形状前面；这个文件不安装 `ai` 包。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
 
 ```sh
 npx tsx examples/plain-loop.ts
 npx tsx examples/mocked-providers.ts
 npx tsx examples/langgraph-node.ts
+npx tsx examples/vercel-ai-sdk-tool.ts
 ```
 
 说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。
@@ -215,7 +216,7 @@ npx tsx examples/langgraph-node.ts
 不需要。默认模型是脚本，不调用推理接口。工作台把它标成 **Scripted model**。
 
 **可以不要 Postgres 吗？**
-持久演示不行。DBOS 是唯一的任务后端，这个 Alpha 用 Postgres 保存账本、锁和 Worker 恢复。`npm run demo` 通过 `embedded-postgres` 启动临时数据库，不需要你自己安装 Postgres。`docs/try` 里的录制页面不需要 Docker，也不需要 Postgres。没有第二套内存队列。
+持久演示不行。DBOS 是唯一的任务后端，这个 Alpha 用 Postgres 保存账本、锁和 Worker 恢复。`npm run demo` 通过 `embedded-postgres` 启动临时数据库，不需要你自己安装 Postgres。[在线录制页面](https://linkangjun.github.io/agent-revision-lab/try/)（`docs/try`）不需要 Docker，也不需要 Postgres。没有第二套内存队列。
 
 **命令或工具会恰好执行一次吗？**
 相同 id、相同参数的命令会返回已保存的结果。参数变了，或 `expectedRevision` 过期，会冲突。外部写入不声称恰好一次。回执缺失时，Worker 不会再发一次。

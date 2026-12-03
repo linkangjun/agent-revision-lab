@@ -6,6 +6,7 @@ These programs import the public helpers and run with `npx tsx`. They keep the r
 npx tsx examples/plain-loop.ts
 npx tsx examples/mocked-providers.ts
 npx tsx examples/langgraph-node.ts
+npx tsx examples/vercel-ai-sdk-tool.ts
 npx tsx examples/custom-read-tool.ts
 ```
 
@@ -14,6 +15,7 @@ npx tsx examples/custom-read-tool.ts
 | `plain-loop.ts` | Revises the goal, rejects the old approval, records the old receipt, and requires a new approval |
 | `mocked-providers.ts` | Parses fixture OpenAI and Anthropic tool calls, validates them, and rejects a stale approval. The model label is the scripted fixture |
 | `langgraph-node.ts` | Registers `revisionNode` through an `addNode` function with LangGraph's shape. Installing `@langchain/langgraph` is left to the host app |
+| `vercel-ai-sdk-tool.ts` | Puts the revision approval in front of a Vercel AI SDK `tool({ description, inputSchema, execute })` write. No `ai` package. The scripted model proposes the write, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval |
 | `custom-read-tool.ts` | Validates a read schema, retries a synthetic transient failure within a total deadline, and reuses the repository evidence fixture; see the [guide](../docs/custom-tool.md) |
 
 After the package is published, the public helpers (excluding the repository-only `inspectSpecs` fixture) are imported from `agent-revision-lab`. Publishing steps are in [docs/publishing.md](../docs/publishing.md). This alpha does not claim those helpers are a durable executor.

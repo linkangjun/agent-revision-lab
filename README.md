@@ -12,7 +12,7 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
 [![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#faq)
 
-[Quickstart](#quickstart) · [Failure walkthrough](#failure-walkthrough) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+[Quickstart](#quickstart) · [Try it](https://linkangjun.github.io/agent-revision-lab/try/) · [Failure walkthrough](#failure-walkthrough) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -54,7 +54,7 @@ Click **Revise goal** before approval. The previous proposal becomes abandoned a
 
 ### No install
 
-The same revision is recorded in [`docs/try`](docs/try/index.html). Buttons step through that saved scripted run in the browser: approval, revise, abandoned proposal, success. Nothing is sent to a server. After GitHub Pages is enabled for the `/docs` folder on `main`, the page is [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild it with `npm run build:replay` after `node scripts/capture-replay.mjs` against a running demo.
+The same revision is recorded in [`docs/try`](docs/try/index.html). Buttons step through that saved scripted run in the browser: approval, revise, abandoned proposal, success. Nothing is sent to a server. Open it at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild the page with `npm run build:replay` after `node scripts/capture-replay.mjs` against a running demo.
 
 ## Failure walkthrough
 
@@ -190,12 +190,13 @@ The runnable workbench compares two synthetic API versions. Adapting it to a rea
 
 ## Use the decision helpers
 
-`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
+`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. `examples/vercel-ai-sdk-tool.ts` puts that same gate in front of a Vercel AI SDK `tool()` shape. That file does not install the `ai` package. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
 
 ```sh
 npx tsx examples/plain-loop.ts
 npx tsx examples/mocked-providers.ts
 npx tsx examples/langgraph-node.ts
+npx tsx examples/vercel-ai-sdk-tool.ts
 ```
 
 Details: [examples/README.md](examples/README.md). The npm package is not published. The tag workflow publishes only after an `NPM_TOKEN` secret exists. See [docs/publishing.md](docs/publishing.md).
@@ -215,7 +216,7 @@ Use those when you need to resume a graph, a workflow, or a step. Use this when 
 No. The default model is scripted and does not call an inference API. The workbench labels it **Scripted model**.
 
 **Can I skip Postgres?**
-The durable demo cannot. DBOS is the only task backend, and this alpha uses Postgres for the ledger, locks, and worker recovery. `npm run demo` starts a temporary database with `embedded-postgres` so you do not install Postgres yourself. The recorded page in `docs/try` is the view that needs neither Docker nor Postgres. There is no second in-memory queue.
+The durable demo cannot. DBOS is the only task backend, and this alpha uses Postgres for the ledger, locks, and worker recovery. `npm run demo` starts a temporary database with `embedded-postgres` so you do not install Postgres yourself. The recorded page at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/) (`docs/try`) is the view that needs neither Docker nor Postgres. There is no second in-memory queue.
 
 **Does a command or a tool run exactly once?**
 A command with the same id and the same payload returns the stored result. A changed payload or an outdated `expectedRevision` conflicts. An external write is not claimed to be exactly-once. The worker does not send it a second time when the receipt is missing.
