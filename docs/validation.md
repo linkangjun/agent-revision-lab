@@ -1,5 +1,15 @@
 # Release validation
 
+## 0.1.0-alpha.4 — 2026-12-04 (Asia/Shanghai)
+
+- `npm run verify` passed: TypeScript, 51 unit/UI tests, five offline examples and the production build. The Vercel AI SDK-shaped example uses a synthetic tool; it does not make SDK/network calls.
+- `npm run test:integration` passed: 47 tests on isolated PostgreSQL, including actual worker death and outbound write-count regressions. New usage tests use mock replies and cover a subsequent turn without counts, a stale revision, a deadline crossed while waiting for a row lock, and the redacted export.
+- The documented local scripted browser smoke on the runtime/UI change ([PR #15](https://github.com/linkangjun/agent-revision-lab/pull/15)) exercised goal revision, approval, lost-receipt lookup, manual reconciliation, trace download and mobile width. The release version bump does not change the browser bundle. The provider-count view is covered by offline fixtures.
+- A disposable two-version smoke used the tagged alpha.3 API and worker, then started the alpha.4 candidate against the same PostgreSQL database and stable executor ID after stopping the old processes. A waiting revision-2 proposal and its history survived; replaying a command returned the recorded result and approving the abandoned proposal returned HTTP 409. A separate alpha.3 worker was killed after the synthetic report had committed but before its receipt was stored. The alpha.4 worker looked up the original write and completed with one original POST, one lookup and one report. The upgraded waiting run also completed through the lost-receipt fixture with one POST, one lookup and one report. Health and export versions matched, and `incident-v1` retained its redaction.
+- The official npm audit reported zero vulnerabilities. `npm pack --dry-run` confirmed the alpha.4 version and SDK JavaScript and TypeScript entry points; it did not publish a package.
+
+See [coordinated upgrade instructions](dbos-notes.md#upgrading-from-alpha3). No live model, aggregate billing, rolling upgrade, cross-host takeover, production isolation or scale was validated.
+
 ## 0.1.0-alpha.3 — 2026-11-13 (Asia/Shanghai)
 
 - `npm run verify` passed: TypeScript, 29 unit/UI tests, and production build.
