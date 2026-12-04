@@ -24,6 +24,14 @@ Independent executors can take queued work. This release does not automatically 
 
 An execution that ends in `ERROR` or `MAX_RECOVERY_ATTEMPTS_EXCEEDED` stays available for inspection. Address the cause before issuing the explicit retry command. It atomically creates a new execution for the same run and retains the goal, revision and operation history. Ordinary commands and the deadline job must not silently retry an errored execution. Resolve unknown operations before retrying. If an ended run still has an `IN_FLIGHT` operation, an explicit retry is allowed only for receipt recovery after an execution error. The run stays ended: the engine queries the existing operation and never calls the model or dispatches a new write. If lookup cannot confirm the outcome, the operation becomes `UNKNOWN` for manual reconciliation. Ended runs without in-flight operations cannot be retried.
 
+## Upgrading from alpha.3
+
+alpha.4 changes the package, health and export release version to `0.1.0-alpha.4`; the DBOS application version remains `0.1.0-alpha.2`. There is no schema migration or change to the durable workflow step order. Optional per-request provider counts live in the existing context JSON. Existing contexts continue to display the local estimate without provider counts. The `incident-v1` format now also includes a readable `title` alongside each event's `type`; provider counts stay out of the export.
+
+Back up data you need. Stop all old API and worker processes, retain the same database and stable executor IDs, then start the new API and wait for its health check before starting the new workers. With Compose, keep the project name and named database volume; do not use `docker compose down -v`. The default no-URL `npm run demo` database is temporary and is deleted on shutdown. Never run two workers with the same executor ID.
+
+A database restore does not undo an external write. Reconcile uncertain outcomes using their original operation IDs before authorizing new writes. See [validation](validation.md#010-alpha4--2026-12-04-asiashanghai) for the tested local upgrade. Mixed versions, downgrades, rolling upgrades, and cross-host takeover are not validated.
+
 ## Upgrading from alpha.2
 
 alpha.3 preserves the alpha.2 durable checkpoint contract and DBOS application version (`0.1.0-alpha.2`); the package, health and export release version is `0.1.0-alpha.3`. No schema or workflow step-order change is introduced. Stop old API/workers before replacing them together, retain the same database and stable worker executor IDs, and then use explicit receipt recovery for a stopped execution. Do not run two workers with the same executor ID. This does not add rolling-upgrade or cross-host takeover guarantees.

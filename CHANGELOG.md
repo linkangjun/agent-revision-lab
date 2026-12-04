@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.4 — 2026-12-04
+
+- Try the recorded Workbench without installing dependencies or starting Postgres. The replay uses a saved scripted run and performs no writes.
+- Reuse the in-memory decision helpers and offline examples for a plain loop, mocked providers, a LangGraph-shaped node, a Vercel AI SDK-shaped tool, and a custom read tool. The helpers do not provide durable execution by themselves.
+- See OpenAI's prompt and completion counts for the displayed request beside the local context estimate when both counts are valid. The workbench keeps the estimate as a separate number; it does not report total cost.
+- Inspect stale proposals and approval deadlines more easily, focus command fields when opening them, and read event titles in the redacted incident export.
+
+The durable checkpoint contract remains alpha.2. See the [coordinated upgrade instructions](docs/dbos-notes.md#upgrading-from-alpha3) and [validation](docs/validation.md) for the tested stop-and-restart path.
+
 ## 0.1.0-alpha.3 — 2026-11-13
 
 Fix receipt recovery after a failed execution is cancelled. Previously, an in-flight write could be stranded: retry rejected the ended run, while manual reconciliation required an UNKNOWN outcome. An explicit retry is now permitted only when an in-flight operation remains and the execution stopped with an error. The workbench calls this **Recover pending receipt**. The run stays ended, no model or new write is invoked, and an unconfirmed lookup moves to manual reconciliation.
