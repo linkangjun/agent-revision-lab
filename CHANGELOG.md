@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an offline example that gates a write behind an OpenAI Agents SDK-shaped `tool({ name, description, parameters, needsApproval, execute })` interruption. The file mimics that shape and does not install `@openai/agents`. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval.
+
 ## 0.1.0-alpha.4 — 2026-12-04
 
 - Try the recorded Workbench without installing dependencies or starting Postgres. The replay uses a saved scripted run and performs no writes.
