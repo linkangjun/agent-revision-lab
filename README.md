@@ -12,7 +12,9 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
 [![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#faq)
 
-[Quickstart](#quickstart) · [Try it](https://linkangjun.github.io/agent-revision-lab/try/) · [Failure walkthrough](#failure-walkthrough) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+**[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid.
+
+[Quickstart](#quickstart) · [Failure walkthrough](#failure-walkthrough) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -54,7 +56,7 @@ Click **Revise goal** before approval. The previous proposal becomes abandoned a
 
 ### No install
 
-The same revision is recorded in [`docs/try`](docs/try/index.html). Buttons step through that saved scripted run in the browser: approval, revise, abandoned proposal, success. Nothing is sent to a server. Open it at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild the page with `npm run build:replay` after `node scripts/capture-replay.mjs` against a running demo.
+The same revision is recorded in [`docs/try`](docs/try/index.html). Follow the guide to reach a pending proposal, revise the goal, see the old proposal abandoned, and approve the new one. Restart replay returns to the beginning. The recording does not run a model or write a report. Open it at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild the page with `npm run build:replay` after `node scripts/capture-replay.mjs` against a running demo.
 
 ## Failure walkthrough
 

@@ -12,7 +12,9 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
 [![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#常见问题)
 
-[快速开始](#快速开始) · [在线演示](https://linkangjun.github.io/agent-revision-lab/try/) · [故障走查](#故障走查) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
+**[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效。
+
+[快速开始](#快速开始) · [故障走查](#故障走查) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -54,7 +56,7 @@ npm ci && npm run demo
 
 ### 不安装也能看
 
-同一次目标修改录在 [`docs/try`](docs/try/index.html)。按钮在浏览器里逐步播放这段保存好的脚本运行：批准、修改目标、旧提案作废、成功。不会向服务器发请求。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `node scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
+同一次目标修改录在 [`docs/try`](docs/try/index.html)。按引导播放：进入待审批状态，修改目标，看到旧提案作废，再批准新提案。点击 Restart replay 可从头重播；回放不会调用模型或写入报告。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `node scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
 
 ## 故障走查
 
