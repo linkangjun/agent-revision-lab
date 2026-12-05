@@ -5,25 +5,45 @@ export interface ReplayFrame {
   detail: (RunDetail & { execution?: { status: string; executorId?: string } | null }) | null;
 }
 
-export function createReplay(frames: ReplayFrame[]) {
-  if (!frames.length) throw new Error('Replay needs at least one frame');
+type ReplayAction = 'start' | 'revise' | 'approve';
+
+const actionHint: Record<ReplayAction, string> = {
+  start: 'Click Start run to begin the recording.',
+  revise: 'Choose Revise goal and save a change before approving the new proposal.',
+  approve: 'Choose Approve write on the current proposal to finish the recording.',
+};
+
+export function createReplay(frames: ReplayFrame[], actions: readonly ReplayAction[]) {
+  if (frames.length !== actions.length + 1) throw new Error('Replay needs one more frame than actions');
   let index = 0;
-  const current = () => frames[Math.min(index, frames.length - 1)];
+  const current = () => frames[index];
+  function advance(action: unknown) {
+    const expected = actions[index];
+    if (!expected) throw new Error('This recording is complete. Choose Restart replay to start over.');
+    if (action !== expected) throw new Error(actionHint[expected]);
+    return frames[++index];
+  }
   return {
     get index() { return index; },
     async handle<T>(path: string, init?: RequestInit): Promise<T> {
       const method = (init?.method ?? 'GET').toUpperCase();
-      if (method === 'POST') index = Math.min(index + 1, frames.length - 1);
       const frame = current();
       if (method === 'GET' && (path === '/api/runs' || path.startsWith('/api/runs?'))) return frame.runs as T;
       if (method === 'POST' && path === '/api/runs') {
-        if (!frame.detail) throw new Error('Recorded demo has no run for this step');
-        return { id: frame.detail.run.id } as T;
+        const started = advance('start').detail;
+        if (!started) throw new Error('Recorded demo has no run for this step');
+        return { id: started.run.id } as T;
       }
       const command = path.match(/^\/api\/runs\/([^/]+)\/commands$/);
       if (method === 'POST' && command) {
-        if (!frame.detail) throw new Error('Recorded demo has no run for this step');
-        return frame.detail.run as T;
+        if (!frame.detail || frame.detail.run.id !== decodeURIComponent(command[1])) {
+          throw new Error('Recorded demo has no run for this request');
+        }
+        const payload: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+        const kind = payload && typeof payload === 'object' && 'kind' in payload ? payload.kind : null;
+        const next = advance(kind).detail;
+        if (!next) throw new Error('Recorded demo has no run for this step');
+        return next.run as T;
       }
       const detail = path.match(/^\/api\/runs\/([^/]+)$/);
       if (method === 'GET' && detail) {
