@@ -237,7 +237,7 @@ function Inspector({ detail, commandBusy, onApprove, onReconcile }: {
   </aside>;
 }
 
-function RunView({ id, onChange }: { id: string; onChange: () => void }) {
+function RunView({ id, onChange, traceExport }: { id: string; onChange: () => void; traceExport: boolean }) {
   const path = '/api/runs/' + encodeURIComponent(id);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -289,7 +289,7 @@ function RunView({ id, onChange }: { id: string; onChange: () => void }) {
             <button type="button" className="button outline" disabled={busy} onClick={() => setForm({ kind: 'revise', revision: run.revision })}><Glyph name="branch" /> Revise goal</button>
             <button type="button" className="button quiet" disabled={busy} onClick={() => setForm({ kind: 'cancel', revision: run.revision })}>Cancel run</button>
           </>}
-          <a className="button quiet export" href={path + '/export'} download><Glyph name="download" /> Export trace</a>
+          {traceExport && <a className="button quiet export" href={path + '/export'} download><Glyph name="download" /> Export trace</a>}
         </div>
         {executionStopped && <section className="error-notice" aria-label="Execution stopped">
           <p role="alert"><strong>Execution stopped.</strong> Your run state is preserved.</p>
@@ -310,7 +310,7 @@ function RunView({ id, onChange }: { id: string; onChange: () => void }) {
   </div>;
 }
 
-export function Workbench() {
+export function Workbench({ traceExport = true }: { traceExport?: boolean }) {
   const [selection, setSelection] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -344,7 +344,7 @@ export function Workbench() {
         </ul>
         <div className="rail-foot"><Glyph name="loop" /><span>Scripted runs use synthetic data.</span></div>
       </nav>
-      {!runs && !error && !creating ? <main id="workspace" className="waiting-view"><p role="status">Loading workspace…</p></main> : creating || !active ? <NewRun onCreate={id => { setSelection(id); setCreating(false); listRefresh(); }} onBack={active ? () => setCreating(false) : undefined} /> : <RunView key={active} id={active} onChange={listRefresh} />}
+      {!runs && !error && !creating ? <main id="workspace" className="waiting-view"><p role="status">Loading workspace…</p></main> : creating || !active ? <NewRun onCreate={id => { setSelection(id); setCreating(false); listRefresh(); }} onBack={active ? () => setCreating(false) : undefined} /> : <RunView key={active} id={active} onChange={listRefresh} traceExport={traceExport} />}
     </div>
   </>;
 }

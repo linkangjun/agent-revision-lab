@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')!).render(
     <section className="replay-guide" aria-label="Recorded demo guide">
       <div>
         <p className="replay-question">The user changes the goal. What happens to the pending write?</p>
-        <p>This is a saved scripted run. The controls advance the recording, but edits do not change the saved goal or scenario. No model runs and no report is written.</p>
+        <p>This is a saved scripted run. The controls advance the recording, but edits do not change the saved goal or scenario. No model runs and no report is written. To export a run trace, use the local workbench.</p>
         <ol>
           <li>Click <strong>Start run</strong> and find the pending proposal.</li>
           <li>Click <strong>Revise goal</strong>, edit the text, then <strong>Save revision</strong>. The old proposal becomes <strong>Abandoned</strong>.</li>
@@ -25,6 +25,6 @@ createRoot(document.getElementById('root')!).render(
         <a href="https://github.com/linkangjun/agent-revision-lab#quickstart">Run the workbench locally</a>
       </div>
     </section>
-    <Workbench />
+    <Workbench traceExport={false} />
   </StrictMode>,
 );
