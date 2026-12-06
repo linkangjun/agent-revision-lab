@@ -52,13 +52,6 @@ export function createReplay(frames: ReplayFrame[], actions: readonly ReplayActi
         }
         return frame.detail as T;
       }
-      if (method === 'GET' && /\/export$/.test(path)) {
-        return {
-          format: 'agent-revision-lab/incident-v1',
-          recorded: true,
-          redaction: 'This static demo serves a placeholder export. Run the local workbench for a real trace.',
-        } as T;
-      }
       throw new Error(`Recorded demo does not serve ${method} ${path}`);
     },
   };
