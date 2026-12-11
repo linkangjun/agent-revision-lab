@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add an offline example that gates a write inside a LangGraph.js-shaped `ToolNode` on a `StateGraph`. The file mirrors that shape and does not install `@langchain/langgraph`. A tool call planned against an older goal revision is deferred, and a re-plan on the current revision is approved and sent once.
 - Add an offline example that gates a write behind an OpenAI Agents SDK-shaped `tool({ name, description, parameters, needsApproval, execute })` interruption. The file mimics that shape and does not install `@openai/agents`. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval.
 
 ## 0.1.0-alpha.4 — 2026-12-04

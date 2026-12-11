@@ -192,7 +192,7 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 
 ## 使用决策辅助函数
 
-`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。`examples/vercel-ai-sdk-tool.ts` 把同样的批准检查放在 Vercel AI SDK 的 `tool()` 形状前面；这个文件不安装 `ai` 包。`examples/mcp-write-tool.ts` 把同样的批准检查放在 MCP 的 `tools/call` 形状前面；这个文件不安装 `@modelcontextprotocol/sdk`，也不是托管的 MCP 服务器。`examples/openai-agents-sdk-tool.ts` 把同样的批准检查放在 OpenAI Agents SDK 的 `tool({ name, description, parameters, needsApproval, execute })` 形状前面。`needsApproval` 会把运行停在 `interruptions` 上，直到 `state.approve` 或 `state.reject`，再由 `run(agent, state)` 继续。这个文件不安装 `@openai/agents`。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
+`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。`examples/vercel-ai-sdk-tool.ts` 把同样的批准检查放在 Vercel AI SDK 的 `tool()` 形状前面；这个文件不安装 `ai` 包。`examples/mcp-write-tool.ts` 把同样的批准检查放在 MCP 的 `tools/call` 形状前面；这个文件不安装 `@modelcontextprotocol/sdk`，也不是托管的 MCP 服务器。`examples/openai-agents-sdk-tool.ts` 把同样的批准检查放在 OpenAI Agents SDK 的 `tool({ name, description, parameters, needsApproval, execute })` 形状前面。`needsApproval` 会把运行停在 `interruptions` 上，直到 `state.approve` 或 `state.reject`，再由 `run(agent, state)` 继续。这个文件不安装 `@openai/agents`。`examples/langgraph-tool-node.ts` 把同样的批准检查放在 LangGraph.js 形状的 `ToolNode`（挂在 `StateGraph` 上）里：按旧目标版本规划的写入会被推迟且不会调用，在当前版本上重新规划并批准后只发送一次。这个文件模仿该形状，不安装 `@langchain/langgraph`。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
 
 ```sh
 npx tsx examples/plain-loop.ts
@@ -201,6 +201,7 @@ npx tsx examples/langgraph-node.ts
 npx tsx examples/vercel-ai-sdk-tool.ts
 npx tsx examples/mcp-write-tool.ts
 npx tsx examples/openai-agents-sdk-tool.ts
+npx tsx examples/langgraph-tool-node.ts
 ```
 
 说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。

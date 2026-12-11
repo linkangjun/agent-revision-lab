@@ -31,7 +31,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run --exclude 'tests/integration/**'",
     "test:integration": "tsx scripts/test-integration.ts",
-    "examples": "tsx examples/plain-loop.ts && tsx examples/mocked-providers.ts && tsx examples/langgraph-node.ts && tsx examples/vercel-ai-sdk-tool.ts && tsx examples/mcp-write-tool.ts && tsx examples/openai-agents-sdk-tool.ts && tsx examples/custom-read-tool.ts",
+    "examples": "tsx examples/plain-loop.ts && tsx examples/mocked-providers.ts && tsx examples/langgraph-node.ts && tsx examples/vercel-ai-sdk-tool.ts && tsx examples/mcp-write-tool.ts && tsx examples/openai-agents-sdk-tool.ts && tsx examples/langgraph-tool-node.ts && tsx examples/custom-read-tool.ts",
     "verify": "npm run typecheck && npm test && npm run examples && npm run build",
     "start": "node dist/src/server.js",
     "demo": "npm run build && tsx scripts/demo.ts"

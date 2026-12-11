@@ -192,7 +192,7 @@ The runnable workbench compares two synthetic API versions. Adapting it to a rea
 
 ## Use the decision helpers
 
-`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. `examples/vercel-ai-sdk-tool.ts` puts that same gate in front of a Vercel AI SDK `tool()` shape. That file does not install the `ai` package. `examples/mcp-write-tool.ts` puts that same gate in front of an MCP `tools/call` shape. That file does not install `@modelcontextprotocol/sdk` and is not a hosted MCP server. `examples/openai-agents-sdk-tool.ts` puts that same gate in front of an OpenAI Agents SDK `tool({ name, description, parameters, needsApproval, execute })` shape. `needsApproval` pauses the run on `interruptions` until `state.approve` or `state.reject`, and `run(agent, state)` resumes. That file does not install `@openai/agents`. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
+`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. `examples/vercel-ai-sdk-tool.ts` puts that same gate in front of a Vercel AI SDK `tool()` shape. That file does not install the `ai` package. `examples/mcp-write-tool.ts` puts that same gate in front of an MCP `tools/call` shape. That file does not install `@modelcontextprotocol/sdk` and is not a hosted MCP server. `examples/openai-agents-sdk-tool.ts` puts that same gate in front of an OpenAI Agents SDK `tool({ name, description, parameters, needsApproval, execute })` shape. `needsApproval` pauses the run on `interruptions` until `state.approve` or `state.reject`, and `run(agent, state)` resumes. That file does not install `@openai/agents`. `examples/langgraph-tool-node.ts` puts that same gate inside a LangGraph.js-shaped `ToolNode` on a `StateGraph`: a write planned against an older goal revision is deferred and is not invoked, and a re-plan on the current revision is approved and sent once. That file mirrors the shape and does not install `@langchain/langgraph`. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
 
 ```sh
 npx tsx examples/plain-loop.ts
@@ -201,6 +201,7 @@ npx tsx examples/langgraph-node.ts
 npx tsx examples/vercel-ai-sdk-tool.ts
 npx tsx examples/mcp-write-tool.ts
 npx tsx examples/openai-agents-sdk-tool.ts
+npx tsx examples/langgraph-tool-node.ts
 ```
 
 Details: [examples/README.md](examples/README.md). The npm package is not published. The tag workflow publishes only after an `NPM_TOKEN` secret exists. See [docs/publishing.md](docs/publishing.md).
