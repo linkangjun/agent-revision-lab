@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `npm run bench:faults`, a seeded in-process benchmark of dropped receipts, goal changes while a proposal is waiting, and restarts during a write. It counts duplicate committed writes, writes under a stale approval, and runs left waiting, for a resend baseline and for `approveOperation` / `decideWrite`. The scripted model is the one in this repository. Postgres and DBOS stay out of the command. Counts and limits: [docs/benchmark.md](docs/benchmark.md).
 - Add an offline example that gates a write inside a LangGraph.js-shaped `ToolNode` on a `StateGraph`. The file mirrors that shape and does not install `@langchain/langgraph`. A tool call planned against an older goal revision is deferred, and a re-plan on the current revision is approved and sent once.
 - Add an offline example that gates a write behind an OpenAI Agents SDK-shaped `tool({ name, description, parameters, needsApproval, execute })` interruption. The file mimics that shape and does not install `@openai/agents`. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval.
 

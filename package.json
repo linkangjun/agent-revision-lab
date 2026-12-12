@@ -34,7 +34,8 @@
     "examples": "tsx examples/plain-loop.ts && tsx examples/mocked-providers.ts && tsx examples/langgraph-node.ts && tsx examples/vercel-ai-sdk-tool.ts && tsx examples/mcp-write-tool.ts && tsx examples/openai-agents-sdk-tool.ts && tsx examples/langgraph-tool-node.ts && tsx examples/custom-read-tool.ts",
     "verify": "npm run typecheck && npm test && npm run examples && npm run build",
     "start": "node dist/src/server.js",
-    "demo": "npm run build && tsx scripts/demo.ts"
+    "demo": "npm run build && tsx scripts/demo.ts",
+    "bench:faults": "tsx scripts/bench-faults.ts"
   },
   "dependencies": {
     "@dbos-inc/dbos-sdk": "5.4.0",

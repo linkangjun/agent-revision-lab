@@ -14,7 +14,7 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 
 **[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid.
 
-[Quickstart](#quickstart) · [Failure walkthrough](#failure-walkthrough) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+[Quickstart](#quickstart) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -149,6 +149,10 @@ const revise = {
 ```
 
 If the tool has no lookup contract, the run stays in `WAITING_RECONCILIATION`. **Reconcile outcome** records what you verified. It does not send or undo the write. If an execution fails with a write still in flight and the run is then cancelled, **Recover pending receipt** checks that write and leaves the run cancelled.
+
+## Benchmark
+
+`npm run bench:faults` runs 200 seeded in-process trials: a dropped response after commit, a goal change while the proposal is waiting, and a restart during the write. One column retries that POST and keeps the original proposal; the other calls `approveOperation` and `decideWrite`. Counts and limits: [docs/benchmark.md](docs/benchmark.md). Postgres stays out of this command. The baseline is local to the benchmark script.
 
 ## Comparison
 
