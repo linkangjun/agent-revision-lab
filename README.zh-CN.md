@@ -14,7 +14,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 **[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效。
 
-[快速开始](#快速开始) · [故障走查](#故障走查) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
+[快速开始](#快速开始) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -149,6 +149,10 @@ const revise = {
 ```
 
 工具没有查询接口时，任务停在 `WAITING_RECONCILIATION`。**Reconcile outcome** 记下你在目标端核实的结果，不会重发或撤销写入。若写入已经发出、执行随后报错、任务又被取消，**Recover pending receipt** 只查询这笔待确认写入，任务保持取消。
+
+## 基准
+
+`npm run bench:faults` 用固定种子在进程内跑 200 次：提交后丢响应、提案等待时修改目标、写入中途重启。一列会重发 POST 并沿用原提案，另一列调用 `approveOperation` 和 `decideWrite`。计数和限制见 [docs/benchmark.md](docs/benchmark.md)。这条命令不启动 Postgres。对照用的重发只写在基准脚本里。
 
 ## 对照
 
