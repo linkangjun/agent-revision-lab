@@ -1,10 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.5 — 2026-12-13
+
+### Examples
+
+- Gate a write on an MCP-shaped `tools/call` in `examples/mcp-write-tool.ts`. The file mimics that request and does not install `@modelcontextprotocol/sdk`. It is not a hosted MCP server. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval.
+- Gate a write behind an OpenAI Agents SDK-shaped `tool({ name, description, parameters, needsApproval, execute })` interruption in `examples/openai-agents-sdk-tool.ts`. The file mimics that shape and does not install `@openai/agents`. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval.
+- Gate a write inside a LangGraph.js-shaped `ToolNode` on a `StateGraph` in `examples/langgraph-tool-node.ts`. The file mirrors that shape and does not install `@langchain/langgraph`. A tool call planned against an older goal revision is deferred, and a re-plan on the current revision is approved and sent once.
+
+These examples keep the ledger in memory. They do not start DBOS or Postgres, and they do not survive a crash.
+
+### Benchmark
 
 - Add `npm run bench:faults`, a seeded in-process benchmark of dropped receipts, goal changes while a proposal is waiting, and restarts during a write. It counts duplicate committed writes, writes under a stale approval, and runs left waiting, for a resend baseline and for `approveOperation` / `decideWrite`. The scripted model is the one in this repository. Postgres and DBOS stay out of the command. Counts and limits: [docs/benchmark.md](docs/benchmark.md).
-- Add an offline example that gates a write inside a LangGraph.js-shaped `ToolNode` on a `StateGraph`. The file mirrors that shape and does not install `@langchain/langgraph`. A tool call planned against an older goal revision is deferred, and a re-plan on the current revision is approved and sent once.
-- Add an offline example that gates a write behind an OpenAI Agents SDK-shaped `tool({ name, description, parameters, needsApproval, execute })` interruption. The file mimics that shape and does not install `@openai/agents`. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval.
+
+### Docs
+
+- The recorded workbench walks a first visit: start the saved run, revise the goal, see the old proposal abandoned, and approve the new one. A command that skips the next step is refused and the recording stays on that step. Edits do not change the saved goal or scenario. The page does not run a model or write a report. Restart replay reloads it from the beginning.
+
+### Fixes
+
+- The recorded demo no longer shows **Export trace**. That link asked the static page for `/api/runs/.../export`, which the recording does not serve. The local workbench still exports a redacted incident file.
+
+The durable checkpoint contract remains alpha.2. Package, health, and incident-export versions are alpha.5. See the [upgrade notes](docs/dbos-notes.md#upgrading-from-alpha4) and [validation](docs/validation.md).
 
 ## 0.1.0-alpha.4 — 2026-12-04
 

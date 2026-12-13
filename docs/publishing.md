@@ -8,7 +8,7 @@ When you are ready:
 
 1. Create an npm automation token for the package owner.
 2. Add it as the Actions secret `NPM_TOKEN`. Do not commit the token.
-3. Tag the release commit, for example `git tag v0.1.0-alpha.4 && git push origin v0.1.0-alpha.4`.
+3. Tag the release commit, for example `git tag v0.1.0-alpha.5 && git push origin v0.1.0-alpha.5`.
 4. The workflow builds, tests, and runs `npm publish --access public`.
 
 `npm publish --dry-run` prints the file list and does not upload. The published tarball contains `dist/src`, `README.md`, `LICENSE`, and `docs/roadmap.md`. Examples stay in the git repository.

@@ -2,7 +2,7 @@
 
 [完整中文 README](../README.zh-CN.md) · [English README](../README.md)
 
-[Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.4**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
+[Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.5**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
 
 默认使用脚本模型，结果可复现，无需模型 API Key。OpenAI 适配器只完成了模拟 HTTP 协议测试，尚未验证真实模型调用。
 
@@ -49,6 +49,12 @@ npm ci && npm run demo
 ## 已结束任务的回执恢复
 
 若外部写入已发出、执行随后报错，即使任务已取消，仍可点击 **Recover pending receipt** 显式查询原操作回执。任务保持结束，不会重新调用模型或发送写请求；查不到结果则进入人工对账。没有进行中写入的已结束任务仍不能重试。
+
+## 从 alpha.4 升级
+
+alpha.5 的软件包、健康接口和导出版本均为 alpha.5，DBOS 应用版本仍为 alpha.2。持久工作流步骤和数据库结构没有变化。新增的框架示例和 `npm run bench:faults` 在内存中运行，不启动 DBOS 或 Postgres。录制页面不再显示 **Export trace**；本地工作台的脱敏导出保持不变。
+
+备份需要保留的数据并停止旧 API 和 Worker。保留数据库和原有稳定执行器 ID，先启动新 API，健康检查通过后再启动新 Worker。使用 Compose 时保留项目名称和数据库卷，不要运行 `docker compose down -v`。默认的 `npm run demo` 使用临时库，停止时会删除。数据库恢复不能撤回已经发出的外部写入，未知结果仍须用原操作 ID 对账。未验证混合版本、降级、滚动升级或跨主机接管。本次发布没有重复 alpha.3 到 alpha.4 的停机再启动演练。详见 [DBOS 恢复与升级说明](dbos-notes.md#upgrading-from-alpha4)。
 
 ## 从 alpha.3 升级
 
