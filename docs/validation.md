@@ -1,5 +1,15 @@
 # Release validation
 
+## 0.1.0-alpha.5 — 2026-12-13 (Asia/Shanghai)
+
+- `npm ci` and `npm run verify` passed: TypeScript, 63 non-integration tests, eight offline examples, and the production build. The MCP, OpenAI Agents SDK, and LangGraph.js examples use stand-in shapes. They do not install those SDKs and they do not make network calls. `npm test` includes the benchmark shape checks in `tests/bench-faults.test.ts` (24 seeded runs) and does not run the 200-run `npm run bench:faults` command.
+- `npm run test:integration` passed: 47 tests on an isolated temporary PostgreSQL cluster, including the existing worker-death and outbound write-count regressions. This release adds no new integration cases.
+- `npm audit --audit-level=high` reported zero vulnerabilities. `npm pack --dry-run` reported `agent-revision-lab@0.1.0-alpha.5` and the `dist/src` JavaScript and TypeScript entry points. It did not publish a package.
+- `docker compose up -d --build --wait` and `node scripts/api-smoke.mjs` passed: one approved write, lost-receipt lookup, one report, and one dispatch. `/api/health` returned `0.1.0-alpha.5`.
+- Replay guide and hidden export control are covered by `tests/replay.test.ts`. This release did not repeat the headless browser smoke, and it did not repeat the alpha.3 to alpha.4 stop-and-restart smoke. `src/durable.ts`, `src/engine.ts`, and `src/store.ts` are unchanged from alpha.4. Health and incident-export version strings moved to alpha.5. The DBOS application version remains `0.1.0-alpha.2`.
+
+See [upgrade notes](dbos-notes.md#upgrading-from-alpha4). No live model, aggregate billing, rolling upgrade, cross-host takeover, production isolation, or scale was validated. The benchmark counts in [docs/benchmark.md](benchmark.md) are for the in-process scripted command. They are not a measurement of LangGraph, Temporal, or DBOS.
+
 ## 0.1.0-alpha.4 — 2026-12-04 (Asia/Shanghai)
 
 - `npm run verify` passed: TypeScript, 51 unit/UI tests, five offline examples and the production build. The Vercel AI SDK-shaped example uses a synthetic tool; it does not make SDK/network calls.
