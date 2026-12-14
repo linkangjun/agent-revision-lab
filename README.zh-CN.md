@@ -38,7 +38,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 npm run demo
 ```
 
-打开转发的 **4317** 端口（标签为 Workbench）。演示监听 localhost，并启动自己的临时 Postgres。停止演示会删除这次临时库。端口保持私有。服务器只接受 `localhost` 和 `127.0.0.1` 这两个 Host。
+打开转发的 **4317** 端口（标签为 Workbench）。该端口保持私有。演示监听 localhost，并启动自己的临时 Postgres。停止演示会删除这次临时库。仅当 `CODESPACES=true` 时，服务器额外接受主机名 `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` 以及对应的 `https` Origin。其他主机一律拒绝，包括另一个 codespace 的名字。不在 Codespaces 中时，仍然只接受 `localhost` 和 `127.0.0.1`。
 
 本机有 Docker 时，一条命令：
 

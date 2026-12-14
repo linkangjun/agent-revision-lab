@@ -4,7 +4,8 @@
 
 ### Docs
 
-- Open the repository in GitHub Codespaces and run `npm run demo`. The dev container uses Node 22 on Debian bookworm, installs dependencies with `npm ci`, and forwards port 4317 as Workbench. The demo still starts its own ephemeral Postgres and listens on localhost. Other ports, including that temporary database, are not forwarded.
+- Open the repository in GitHub Codespaces and run `npm run demo`. The dev container uses Node 22 on Debian bookworm, installs dependencies with `npm ci`, and forwards private port 4317 as Workbench. The demo still starts its own ephemeral Postgres and listens on localhost. Other ports, including that temporary database, are not forwarded.
+- Inside GitHub Codespaces (`CODESPACES=true`), the workbench also accepts the forwarded host `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` and that `https` origin. A different codespace name, or any other `app.github.dev` host, is refused. Outside Codespaces the host check is unchanged.
 
 ## 0.1.0-alpha.5 — 2026-12-13
 
