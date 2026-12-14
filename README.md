@@ -14,7 +14,7 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 
 **[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid.
 
-[Quickstart](#quickstart) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -26,7 +26,21 @@ Still frame of the revised run, with the old proposal abandoned: [docs/workbench
 
 ## Quickstart
 
-One command. No model API key. The scripted model is labeled in the workbench.
+No model API key. The scripted model is labeled in the workbench.
+
+### Codespaces
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1)
+
+Open this repository in GitHub Codespaces. The dev container uses Node 22 and runs `npm ci` when it is created. Then:
+
+```sh
+npm run demo
+```
+
+Open the forwarded port **4317** (Workbench). The port stays private. The demo listens on localhost and starts its own ephemeral Postgres. Stopping the demo removes that database. When `CODESPACES=true`, the server also accepts the host `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` and the matching `https` origin. Any other host is refused, including a different codespace name. Outside Codespaces, only `localhost` and `127.0.0.1` are accepted.
+
+One command with Docker:
 
 ```sh
 docker compose up --build

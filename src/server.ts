@@ -8,6 +8,7 @@ import { createRuntimeClient } from './durable.js';
 import type { Command, Operation, Scenario } from './contracts.js';
 import { canonicalHash } from './core.js';
 import { eventTitle } from './event-title.js';
+import { assessWorkbenchRequest } from './host-check.js';
 
 const sameSecret = (a: string, b: string) => { const x=Buffer.from(a), y=Buffer.from(b); return x.length === y.length && timingSafeEqual(x,y); };
 async function body(req: IncomingMessage): Promise<any> {
@@ -28,10 +29,9 @@ export async function startServer(options: {databaseUrl: string; internalToken: 
   const server = createServer(async (req, res) => {
     try {
       // Loopback binding + host/origin checks protect this trusted local workbench against DNS rebinding/CSRF.
-      const host = req.headers.host ?? '';
-      const hostName = host.split(':')[0];
-      if (!['localhost', '127.0.0.1', 'api'].includes(hostName)) { json(res, 403, {error:'Untrusted host'}); return; }
-      if (req.headers.origin && ![`http://localhost:${port}`, `http://127.0.0.1:${port}`].includes(req.headers.origin)) { json(res,403,{error:'Cross-origin access denied'});return; }
+      // Inside Codespaces, also allow this codespace's forwarded host for port 4317 and its https origin.
+      const gate = assessWorkbenchRequest(req.headers.host, req.headers.origin, port, process.env);
+      if (!gate.ok) { json(res, 403, {error: gate.error}); return; }
       const url = new URL(req.url ?? '/', 'http://localhost');
       const path = url.pathname;
       if (path === '/api/health') { await store.pool.query('SELECT 1'); json(res,200,{status:'ok',mode:'local',version:'0.1.0-alpha.5'});return; }

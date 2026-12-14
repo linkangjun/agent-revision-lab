@@ -14,7 +14,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 **[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效。
 
-[快速开始](#快速开始) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
+[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -26,7 +26,21 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 ## 快速开始
 
-一条命令。不需要模型 API Key。工作台会标明当前用的是脚本模型。
+不需要模型 API Key。工作台会标明当前用的是脚本模型。
+
+### Codespaces
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1)
+
+在 GitHub Codespaces 中打开本仓库。开发容器使用 Node 22，创建后执行 `npm ci`。然后运行：
+
+```sh
+npm run demo
+```
+
+打开转发的 **4317** 端口（标签为 Workbench）。该端口保持私有。演示监听 localhost，并启动自己的临时 Postgres。停止演示会删除这次临时库。仅当 `CODESPACES=true` 时，服务器额外接受主机名 `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` 以及对应的 `https` Origin。其他主机一律拒绝，包括另一个 codespace 的名字。不在 Codespaces 中时，仍然只接受 `localhost` 和 `127.0.0.1`。
+
+本机有 Docker 时，一条命令：
 
 ```sh
 docker compose up --build

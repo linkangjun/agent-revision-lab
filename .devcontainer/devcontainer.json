@@ -1,0 +1,19 @@
+{
+  "name": "Agent Revision Lab",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "remoteUser": "node",
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [4317],
+  "portsAttributes": {
+    "4317": {
+      "label": "Workbench",
+      "onAutoForward": "openPreview",
+      "protocol": "http",
+      "requireLocalPort": true,
+      "visibility": "private"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  }
+}
