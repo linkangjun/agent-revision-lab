@@ -9,8 +9,7 @@
       "label": "Workbench",
       "onAutoForward": "openPreview",
       "protocol": "http",
-      "requireLocalPort": true,
-      "visibility": "private"
+      "requireLocalPort": true
     }
   },
   "otherPortsAttributes": {

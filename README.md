@@ -38,7 +38,7 @@ Open this repository in GitHub Codespaces. The dev container uses Node 22 and ru
 npm run demo
 ```
 
-Open the forwarded port **4317** (Workbench). The port stays private. The demo listens on localhost and starts its own ephemeral Postgres. Stopping the demo removes that database. When `CODESPACES=true`, the server also accepts the host `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` and the matching `https` origin. Any other host is refused, including a different codespace name. Outside Codespaces, only `localhost` and `127.0.0.1` are accepted.
+In the **Ports** tab, confirm that **4317 (Workbench)** has **Port Visibility → Private**, then open it in your browser. Keep it private: the Workbench has no sign-in of its own. The demo listens on localhost and starts its own ephemeral Postgres. Stopping the demo removes that database.
 
 One command with Docker:
 
