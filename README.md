@@ -178,7 +178,7 @@ If the tool has no lookup contract, the run stays in `WAITING_RECONCILIATION`. *
 | A receipt that arrives after the goal changed | Applied to the resumed graph | Applied to the workflow that is still open | Applied to the recovered step | Kept in the ledger. Flagged `staleForCurrentGoal`. It does not complete the new goal |
 | A place to watch the failure | You build the UI | Temporal Web shows workflows | Your own UI, or the DBOS console | Local workbench: revision, timeline, arguments, context estimate |
 
-LangGraph interrupts, Temporal activity idempotency, and DBOS transactions are the right tools for their jobs. This repo uses DBOS and adds the revision ledger on top. It does not replace those systems, and it does not claim a measured advantage over them. Background and attribution: [docs/references.md](docs/references.md).
+LangGraph interrupts, Temporal activity idempotency, and DBOS transactions are the right tools for their jobs. This repo uses DBOS and adds the revision ledger on top. It does not replace those systems, and it does not claim a measured advantage over them. The table is the short version. What each approach solves, what it leaves open, and when this repo is the wrong tool: [docs/comparison.md](docs/comparison.md). Background and attribution: [docs/references.md](docs/references.md).
 
 ## What is implemented
 
@@ -233,7 +233,7 @@ The wire protocol is tested with mocked responses. **No paid live model run is c
 ## FAQ
 
 **Why would I use this instead of a LangGraph checkpointer, Temporal, or DBOS alone?**
-Use those when you need to resume a graph, a workflow, or a step. Use this when the hard part is the authorization: the user changed the goal, an approval was for the previous revision, or a write may already have landed. DBOS is already the executor underneath this repo.
+Use those when you need to resume a graph, a workflow, or a step. Use this when the hard part is the authorization: the user changed the goal, an approval was for the previous revision, or a write may already have landed. DBOS is already the executor underneath this repo. The longer comparison, including plain retries and API idempotency keys, is [docs/comparison.md](docs/comparison.md).
 
 **Do I need an API key?**
 No. The default model is scripted and does not call an inference API. The workbench labels it **Scripted model**.
