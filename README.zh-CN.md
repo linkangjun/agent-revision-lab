@@ -178,7 +178,7 @@ const revise = {
 | 目标已经改变后才到达的回执 | 作用在恢复后的图上 | 作用在仍打开的工作流上 | 作用在恢复的步骤上 | 留在账本里，标记 `staleForCurrentGoal`，不完成新目标 |
 | 观察这次失败的界面 | 自己做 | Temporal Web 展示工作流 | 自己的界面，或 DBOS 控制台 | 本地工作台：版本、时间线、参数、上下文估算 |
 
-LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决自己的问题。本仓库使用 DBOS，并在上面加了目标版本账本。它不取代这些系统，也没有给出相对它们的性能测量。背景和致谢见 [docs/references.md](docs/references.md)。
+LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决自己的问题。本仓库使用 DBOS，并在上面加了目标版本账本。它不取代这些系统，也没有给出相对它们的性能测量。上表是简表。每种做法解决什么、留下什么、以及何时不该用本仓库，见 [docs/comparison.md](docs/comparison.md)。背景和致谢见 [docs/references.md](docs/references.md)。
 
 ## 已经实现的部分
 
@@ -233,7 +233,7 @@ npx tsx examples/langgraph-tool-node.ts
 ## 常见问题
 
 **为什么不直接用 LangGraph 检查点、Temporal 或 DBOS？**
-需要恢复一张图、一条工作流或一个步骤时，用它们。难的是授权时用这个仓库：用户改了目标、批准属于上一版，或者写入可能已经落地。DBOS 已经是本仓库底下的执行器。
+需要恢复一张图、一条工作流或一个步骤时，用它们。难的是授权时用这个仓库：用户改了目标、批准属于上一版，或者写入可能已经落地。DBOS 已经是本仓库底下的执行器。含普通重试和 API 幂等键的完整对照见 [docs/comparison.md](docs/comparison.md)。
 
 **需要 API Key 吗？**
 不需要。默认模型是脚本，不调用推理接口。工作台把它标成 **Scripted model**。
