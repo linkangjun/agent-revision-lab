@@ -212,17 +212,20 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 
 ## 使用决策辅助函数
 
-`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。`examples/vercel-ai-sdk-tool.ts` 把同样的批准检查放在 Vercel AI SDK 的 `tool()` 形状前面；这个文件不安装 `ai` 包。`examples/mcp-write-tool.ts` 把同样的批准检查放在 MCP 的 `tools/call` 形状前面；这个文件不安装 `@modelcontextprotocol/sdk`，也不是托管的 MCP 服务器。`examples/openai-agents-sdk-tool.ts` 把同样的批准检查放在 OpenAI Agents SDK 的 `tool({ name, description, parameters, needsApproval, execute })` 形状前面。`needsApproval` 会把运行停在 `interruptions` 上，直到 `state.approve` 或 `state.reject`，再由 `run(agent, state)` 继续。这个文件不安装 `@openai/agents`。`examples/langgraph-tool-node.ts` 把同样的批准检查放在 LangGraph.js 形状的 `ToolNode`（挂在 `StateGraph` 上）里：按旧目标版本规划的写入会被推迟且不会调用，在当前版本上重新规划并批准后只发送一次。这个文件模仿该形状，不安装 `@langchain/langgraph`。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
+`agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。下面的示例把同样的批准检查放在普通循环、模拟的供应商响应，以及几种框架形状的工具前面。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
 
-```sh
-npx tsx examples/plain-loop.ts
-npx tsx examples/mocked-providers.ts
-npx tsx examples/langgraph-node.ts
-npx tsx examples/vercel-ai-sdk-tool.ts
-npx tsx examples/mcp-write-tool.ts
-npx tsx examples/openai-agents-sdk-tool.ts
-npx tsx examples/langgraph-tool-node.ts
-```
+`npm run examples:smoke` 用 `tsx` 运行 `examples/*.ts` 里的每一个文件。子进程拿不到 API key；示例一旦访问网络，命令就会失败。表里点名某个框架时，文件只是模仿该 API 的形状，并没有导入真正的 SDK。
+
+| 示例 | 模仿的框架形状 | 演示的内容 | 运行 |
+| --- | --- | --- | --- |
+| `plain-loop.ts` | 无。直接调用决策辅助函数 | 目标变更会拒绝旧批准，旧回执被保留，新版本需要自己的批准 | `npx tsx examples/plain-loop.ts` |
+| `mocked-providers.ts` | OpenAI 与 Anthropic 的固定响应。没有供应商 SDK | 解析这些固定响应，校验工具调用，并拒绝过期批准。打印出来的模型是脚本模型 | `npx tsx examples/mocked-providers.ts` |
+| `langgraph-node.ts` | 形状类似 LangGraph 的 `StateGraph.addNode`。不导入 `@langchain/langgraph` | 注册 `revisionNode`。过期版本被拒绝。没有查询接口的在途写入会等待 | `npx tsx examples/langgraph-node.ts` |
+| `vercel-ai-sdk-tool.ts` | 形状类似 Vercel AI SDK 的 `tool({ description, inputSchema, execute })`。不导入 `ai` | 脚本提案会暂停；目标变更拒绝旧批准；查询代替重发；新版本需要自己的批准 | `npx tsx examples/vercel-ai-sdk-tool.ts` |
+| `mcp-write-tool.ts` | 形状类似 MCP 的 `tools/call`。不导入 `@modelcontextprotocol/sdk`，也不是托管服务器 | 同样的批准检查放在该请求前面 | `npx tsx examples/mcp-write-tool.ts` |
+| `openai-agents-sdk-tool.ts` | 形状类似 OpenAI Agents SDK 的 `tool({ name, description, parameters, needsApproval, execute })`。不导入 `@openai/agents` | `needsApproval` 停在一次中断上。目标变更拒绝旧批准，查询代替重发，新版本需要自己的批准 | `npx tsx examples/openai-agents-sdk-tool.ts` |
+| `langgraph-tool-node.ts` | 形状类似 LangGraph.js 的 `StateGraph` 和 `ToolNode`。不导入 `@langchain/langgraph` | 按旧目标版本规划的写入会被推迟。在当前版本上重新规划后，批准并只发送一次 | `npx tsx examples/langgraph-tool-node.ts` |
+| `custom-read-tool.ts` | 无。一个本地读工具 | 校验读参数，在截止时间内重试一次合成的暂时失败，并复用仓库里的证据夹具 | `npx tsx examples/custom-read-tool.ts` |
 
 说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。
 
@@ -258,7 +261,8 @@ npx tsx examples/langgraph-tool-node.ts
 ## 如何验证
 
 ```sh
-npm run verify             # 类型、单元和界面测试、生产构建
+npm run verify             # 类型、单元和界面测试、离线示例、生产构建
+npm run examples:smoke     # examples/*.ts 全部文件；模拟供应商，无网络，无 API key
 npm run test:integration   # 临时 Postgres 和真实 Worker 进程
 ```
 
