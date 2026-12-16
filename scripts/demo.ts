@@ -1,9 +1,26 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { localDatabase } from './local-db.js';
-const db = process.env.DATABASE_URL ? undefined : await localDatabase();
+
+const args = process.argv.slice(2);
+const mode = args[0];
+const suppliedUrl = process.env.DATABASE_URL?.trim();
+if (args.length > 1 || (args.length === 1 && mode !== '--ephemeral' && mode !== '--use-database-url')) {
+  console.error('Usage: npm run demo -- [--ephemeral | --use-database-url]');
+  process.exit(1);
+}
+if (!mode && suppliedUrl) {
+  console.error('DATABASE_URL is set. Run npm run demo -- --ephemeral to ignore it, or npm run demo -- --use-database-url to initialize a dedicated Lab database.');
+  process.exit(1);
+}
+if (mode === '--use-database-url' && !suppliedUrl) {
+  console.error('--use-database-url requires DATABASE_URL pointing to a dedicated Lab database.');
+  process.exit(1);
+}
+
+const db = mode === '--use-database-url' ? undefined : await localDatabase();
 const port = Number(process.env.PORT ?? 4317);
-const env = {...process.env,DATABASE_URL:process.env.DATABASE_URL ?? db!.url,ARL_INTERNAL_TOKEN:process.env.ARL_INTERNAL_TOKEN ?? randomBytes(32).toString('hex'),ARL_API_URL:`http://127.0.0.1:${port}`,PORT:String(port)};
+const env = {...process.env,DATABASE_URL:db?.url ?? suppliedUrl,ARL_INTERNAL_TOKEN:process.env.ARL_INTERNAL_TOKEN ?? randomBytes(32).toString('hex'),ARL_API_URL:`http://127.0.0.1:${port}`,PORT:String(port)};
 const children: ChildProcess[] = [];
 let stopping=false;
 async function stop(code=0) {
@@ -19,5 +36,5 @@ let ready=false;
 for(let i=0;i<150&&!stopping;i++) {try{if((await fetch(`http://127.0.0.1:${port}/api/health`)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,200));}
 if(!ready){console.error('API did not become ready');await stop(1);}else{
   launch('src/worker.ts',{ARL_EXECUTOR_ID:'lab-local'});
-  console.log(`\nAgent Revision Lab: http://127.0.0.1:${port}\nScripted model; synthetic API evidence; local-only control.\n${db?'Ephemeral database: stopping this demo removes its data. Set DATABASE_URL for durable storage.':'Using supplied persistent database.'}\n`);
+  console.log(`\nAgent Revision Lab: http://127.0.0.1:${port}\nScripted model; synthetic API evidence; local-only control.\n${db?'Ephemeral database: stopping this demo removes its data.':'Using supplied persistent database.'}\n`);
 }
