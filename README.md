@@ -28,6 +28,8 @@ Still frame of the revised run, with the old proposal abandoned: [docs/workbench
 
 No model API key. The scripted model is labeled in the workbench.
 
+On `main`, if your shell already sets `DATABASE_URL`, `npm run demo` stops before connecting. Use `npm run demo -- --ephemeral` to ignore it, or `npm run demo -- --use-database-url` only for a dedicated Lab database. The latter creates tables and keeps data after shutdown. **On alpha.5 and earlier, unset `DATABASE_URL` before trying the demo**: those versions use it automatically and ignore these flags.
+
 ### Codespaces
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1)
@@ -58,7 +60,7 @@ cd agent-revision-lab
 npm ci && npm run demo
 ```
 
-`npm run demo` starts a dedicated ephemeral Postgres, the API, and a separate DBOS worker. It does not touch databases you already have. Stopping the demo deletes that temporary database. If either child exits, the launcher stops the demo and deletes it too. To practice worker recovery, keep Postgres up and restart a confirmed-stopped worker with the same executor ID. See [DBOS recovery](docs/dbos-notes.md#recovering-a-stopped-worker).
+By default, `npm run demo` starts a dedicated ephemeral Postgres, the API, and a separate DBOS worker. Stopping the demo deletes that temporary database. If either child exits, the launcher stops the demo and deletes it too. To practice worker recovery, keep Postgres up and restart a confirmed-stopped worker with the same executor ID. See [DBOS recovery](docs/dbos-notes.md#recovering-a-stopped-worker).
 
 In the workbench, try three scenarios:
 

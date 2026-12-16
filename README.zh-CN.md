@@ -28,6 +28,8 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 不需要模型 API Key。工作台会标明当前用的是脚本模型。
 
+在 `main` 分支，如果终端已设置 `DATABASE_URL`，`npm run demo` 会在连接前停止。想忽略它、使用临时库，运行 `npm run demo -- --ephemeral`。只有当它指向 Lab 专用数据库时，才使用 `npm run demo -- --use-database-url`；演示会建表，停止后保留数据。**使用 alpha.5 或更早版本时，请先取消设置 `DATABASE_URL`**，这些版本会自动使用它，并忽略上述参数。
+
 ### Codespaces
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1)
@@ -58,7 +60,7 @@ cd agent-revision-lab
 npm ci && npm run demo
 ```
 
-`npm run demo` 会启动专用的临时 Postgres、API，以及单独的 DBOS Worker。它不会连接或修改你已有的数据库。停止演示会删掉这次临时库。任一子进程退出时，启动器也会关掉整套演示并删除临时库。若要练习 Worker 恢复，需要单独留住 Postgres，并在确认原 Worker 已停止后用同一个执行器 ID 启动替代进程。见 [DBOS 恢复说明](docs/dbos-notes.md#recovering-a-stopped-worker)。
+默认情况下，`npm run demo` 会启动专用的临时 Postgres、API，以及单独的 DBOS Worker。停止演示会删掉这次临时库。任一子进程退出时，启动器也会关掉整套演示并删除临时库。若要练习 Worker 恢复，需要单独留住 Postgres，并在确认原 Worker 已停止后用同一个执行器 ID 启动替代进程。见 [DBOS 恢复说明](docs/dbos-notes.md#recovering-a-stopped-worker)。
 
 在工作台里可以做三个实验：
 

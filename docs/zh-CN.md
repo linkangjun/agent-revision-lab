@@ -28,7 +28,9 @@ cd agent-revision-lab
 npm ci && npm run demo
 ```
 
-未设置 `DATABASE_URL` 时，`npm run demo` 启动临时 Postgres，停止演示会删除本次数据。不想安装时，打开[在线录制页面](https://linkangjun.github.io/agent-revision-lab/try/)（仓库里的同一页是 [`docs/try`](try/index.html)）：按钮逐步播放一次真实的目标修改，不连接服务器。更完整的说明见 [中文 README](../README.zh-CN.md)。
+未设置 `DATABASE_URL` 时，`npm run demo` 启动临时 Postgres，停止演示会删除本次数据。若已设置该变量，`main` 分支会在连接前要求选择：用 `npm run demo -- --ephemeral` 忽略它，或用 `npm run demo -- --use-database-url` 连接 Lab 专用库并保留数据。alpha.5 及更早版本会自动使用该变量，试用前请先取消设置。
+
+不想安装时，打开[在线录制页面](https://linkangjun.github.io/agent-revision-lab/try/)（仓库里的同一页是 [`docs/try`](try/index.html)）：按钮逐步播放一次真实的目标修改，不连接服务器。更完整的说明见 [中文 README](../README.zh-CN.md)。
 
 ## 跑一遍故障场景
 

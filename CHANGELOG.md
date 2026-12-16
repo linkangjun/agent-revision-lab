@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- The demo no longer initializes a database just because the shell exports `DATABASE_URL`. If it is set, choose `npm run demo -- --ephemeral` for a temporary database or `npm run demo -- --use-database-url` for a dedicated persistent Lab database. Without the variable, `npm run demo` still starts a temporary database.
+
 ### Docs
 
 - Open the repository in GitHub Codespaces and run `npm run demo`. The dev container uses Node 22 on Debian bookworm, installs dependencies with `npm ci`, and forwards port 4317 as Workbench. Confirm the port is private in Codespaces before opening it. The demo still starts its own ephemeral Postgres and listens on localhost. The configuration does not automatically forward other ports, including that temporary database.
