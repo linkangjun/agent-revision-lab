@@ -212,17 +212,20 @@ The runnable workbench compares two synthetic API versions. Adapting it to a rea
 
 ## Use the decision helpers
 
-`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. `examples/vercel-ai-sdk-tool.ts` puts that same gate in front of a Vercel AI SDK `tool()` shape. That file does not install the `ai` package. `examples/mcp-write-tool.ts` puts that same gate in front of an MCP `tools/call` shape. That file does not install `@modelcontextprotocol/sdk` and is not a hosted MCP server. `examples/openai-agents-sdk-tool.ts` puts that same gate in front of an OpenAI Agents SDK `tool({ name, description, parameters, needsApproval, execute })` shape. `needsApproval` pauses the run on `interruptions` until `state.approve` or `state.reject`, and `run(agent, state)` resumes. That file does not install `@openai/agents`. `examples/langgraph-tool-node.ts` puts that same gate inside a LangGraph.js-shaped `ToolNode` on a `StateGraph`: a write planned against an older goal revision is deferred and is not invoked, and a re-plan on the current revision is approved and sent once. That file mirrors the shape and does not install `@langchain/langgraph`. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
+`agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. The examples put that gate in front of a plain loop, mocked provider fixtures, and the framework-shaped tools below. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
 
-```sh
-npx tsx examples/plain-loop.ts
-npx tsx examples/mocked-providers.ts
-npx tsx examples/langgraph-node.ts
-npx tsx examples/vercel-ai-sdk-tool.ts
-npx tsx examples/mcp-write-tool.ts
-npx tsx examples/openai-agents-sdk-tool.ts
-npx tsx examples/langgraph-tool-node.ts
-```
+`npm run examples:smoke` runs every `examples/*.ts` file with `tsx`. It passes no API keys and fails if an example contacts the network. A row that names a framework is shaped like that API and does not import the real SDK.
+
+| Example | Framework shape it mimics | What it demonstrates | Run |
+| --- | --- | --- | --- |
+| `plain-loop.ts` | None. Calls the decision helpers directly | A goal change rejects the old approval, the old receipt is kept, and the new revision needs its own approval | `npx tsx examples/plain-loop.ts` |
+| `mocked-providers.ts` | Fixture OpenAI and Anthropic messages. No provider SDK | Parses those fixtures, validates the tool calls, and rejects a stale approval. The printed model is the scripted fixture | `npx tsx examples/mocked-providers.ts` |
+| `langgraph-node.ts` | Shaped like LangGraph `StateGraph.addNode`. Does not import `@langchain/langgraph` | Registers `revisionNode`. A stale revision is refused. An in-flight write with no lookup waits | `npx tsx examples/langgraph-node.ts` |
+| `vercel-ai-sdk-tool.ts` | Shaped like Vercel AI SDK `tool({ description, inputSchema, execute })`. Does not import `ai` | A scripted proposal pauses, a goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval | `npx tsx examples/vercel-ai-sdk-tool.ts` |
+| `mcp-write-tool.ts` | Shaped like MCP `tools/call`. Does not import `@modelcontextprotocol/sdk`. Not a hosted server | The same gate in front of that request | `npx tsx examples/mcp-write-tool.ts` |
+| `openai-agents-sdk-tool.ts` | Shaped like OpenAI Agents SDK `tool({ name, description, parameters, needsApproval, execute })`. Does not import `@openai/agents` | `needsApproval` pauses on an interruption. A goal change rejects the old approval, lookup replaces a resend, and the new revision needs its own approval | `npx tsx examples/openai-agents-sdk-tool.ts` |
+| `langgraph-tool-node.ts` | Shaped like LangGraph.js `StateGraph` and `ToolNode`. Does not import `@langchain/langgraph` | A write planned against an older goal revision is deferred. The re-plan on the current revision is approved and sent once | `npx tsx examples/langgraph-tool-node.ts` |
+| `custom-read-tool.ts` | None. A local read tool | Validates a read schema, retries one synthetic transient failure within a deadline, and reuses the repository evidence fixture | `npx tsx examples/custom-read-tool.ts` |
 
 Details: [examples/README.md](examples/README.md). The npm package is not published. The tag workflow publishes only after an `NPM_TOKEN` secret exists. See [docs/publishing.md](docs/publishing.md).
 
@@ -258,7 +261,8 @@ A small, reproducible failure is the useful unit. See [CONTRIBUTING.md](CONTRIBU
 ## Verify
 
 ```sh
-npm run verify             # types, unit and UI tests, production build
+npm run verify             # types, unit and UI tests, offline examples, production build
+npm run examples:smoke     # every examples/*.ts file; mocked providers, no network, no API keys
 npm run test:integration   # disposable Postgres and real worker processes
 ```
 
