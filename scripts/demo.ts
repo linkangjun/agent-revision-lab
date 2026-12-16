@@ -20,7 +20,15 @@ if (mode === '--use-database-url' && !suppliedUrl) {
 
 const db = mode === '--use-database-url' ? undefined : await localDatabase();
 const port = Number(process.env.PORT ?? 4317);
-const env = {...process.env,DATABASE_URL:db?.url ?? suppliedUrl,ARL_INTERNAL_TOKEN:process.env.ARL_INTERNAL_TOKEN ?? randomBytes(32).toString('hex'),ARL_API_URL:`http://127.0.0.1:${port}`,PORT:String(port)};
+const env = {
+  ...process.env,
+  DATABASE_URL: db?.url ?? suppliedUrl,
+  // DBOS Cloud would override the local worker's system database at launch.
+  DBOS__CLOUD: 'false',
+  ARL_INTERNAL_TOKEN: process.env.ARL_INTERNAL_TOKEN ?? randomBytes(32).toString('hex'),
+  ARL_API_URL: `http://127.0.0.1:${port}`,
+  PORT: String(port),
+};
 const children: ChildProcess[] = [];
 let stopping=false;
 async function stop(code=0) {
