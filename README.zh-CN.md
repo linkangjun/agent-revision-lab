@@ -14,7 +14,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 **[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效。
 
-[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [路线图](docs/roadmap.md) · [English](README.md)
+[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -236,6 +236,8 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 协议用模拟响应测过。**没有声称跑过付费的真实模型。** 上下文预算是序列化请求的 `o200k_base` 估算，不是供应商的用量计数。OpenAI 返回完整计数时，工作台会单独显示当前请求的提示词和补全 token 数。这些数字只对应单次请求，不代表整个运行的用量、账单或预算。
 
 ## 常见问题
+
+更完整的英文问答见 [docs/faq.md](docs/faq.md)。
 
 **为什么不直接用 LangGraph 检查点、Temporal 或 DBOS？**
 需要恢复一张图、一条工作流或一个步骤时，用它们。难的是授权时用这个仓库：用户改了目标、批准属于上一版，或者写入可能已经落地。DBOS 已经是本仓库底下的执行器。含普通重试和 API 幂等键的完整对照见 [docs/comparison.md](docs/comparison.md)。
