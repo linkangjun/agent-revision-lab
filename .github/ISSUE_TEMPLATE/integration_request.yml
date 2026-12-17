@@ -1,0 +1,34 @@
+name: Integration request
+description: Ask for an agent framework or tool-call shape this repo does not run.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Files under `examples/` mimic a framework's call shape. They do not import that SDK, and they do not survive a crash. Say which framework you actually run and which failure the ledger should handle. Synthetic payloads only.
+  - type: input
+    id: framework
+    attributes:
+      label: Agent framework
+      description: Name and version. For example LangGraph.js, the OpenAI Agents SDK, the Vercel AI SDK, or an MCP client.
+      placeholder: LangGraph.js 0.x
+    validations:
+      required: true
+  - type: textarea
+    id: tool_call
+    attributes:
+      label: Tool-call shape
+      description: The call the harness would see. Include the tool name, whether it reads or writes, and a synthetic argument payload.
+    validations:
+      required: true
+  - type: textarea
+    id: failure
+    attributes:
+      label: Failure to handle
+      description: The fault you want handled. Examples already covered here are a crash after commit, a goal change while a proposal is waiting, and a lost receipt with no lookup.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
+      description: Which in-memory example you ran, if any, and where it stopped matching your call.

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: FAQ
+    url: https://github.com/linkangjun/agent-revision-lab/blob/main/docs/faq.md
+    about: Postgres, the no-database replay, framework-shaped examples, crashes, and stale approvals.

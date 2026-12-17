@@ -14,7 +14,7 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 
 **[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid.
 
-[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](#faq) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -236,6 +236,8 @@ Set `OPENAI_API_KEY` and an explicit `OPENAI_MODEL` in the server and worker env
 The wire protocol is tested with mocked responses. **No paid live model run is claimed.** The context budget is an `o200k_base` estimate of the serialized request, not the provider's usage count. When OpenAI returns both counts, the Workbench shows prompt and completion tokens for the displayed request separately. This is per request, not a run total, bill, or budget.
 
 ## FAQ
+
+Longer first-look answers: [docs/faq.md](docs/faq.md).
 
 **Why would I use this instead of a LangGraph checkpointer, Temporal, or DBOS alone?**
 Use those when you need to resume a graph, a workflow, or a step. Use this when the hard part is the authorization: the user changed the goal, an approval was for the previous revision, or a write may already have landed. DBOS is already the executor underneath this repo. The longer comparison, including plain retries and API idempotency keys, is [docs/comparison.md](docs/comparison.md).

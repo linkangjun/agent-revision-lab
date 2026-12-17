@@ -1,0 +1,26 @@
+name: Feature request
+description: Ask for a behavior this alpha does not have yet.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe a missing behavior with a synthetic scenario. Leave out secrets, production prompts, and private documents. Read [the FAQ](https://github.com/linkangjun/agent-revision-lab/blob/main/docs/faq.md) first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The failure or missing behavior, and the run state you hit.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should happen, including what an old approval or an uncertain write must not do.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Where this lives
+      description: Local workbench, in-memory helpers, or the Postgres worker. Link a small reproduction if you have one.
