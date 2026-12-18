@@ -225,6 +225,7 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 | `mcp-write-tool.ts` | 形状类似 MCP 的 `tools/call`。不导入 `@modelcontextprotocol/sdk`，也不是托管服务器 | 同样的批准检查放在该请求前面 | `npx tsx examples/mcp-write-tool.ts` |
 | `openai-agents-sdk-tool.ts` | 形状类似 OpenAI Agents SDK 的 `tool({ name, description, parameters, needsApproval, execute })`。不导入 `@openai/agents` | `needsApproval` 停在一次中断上。目标变更拒绝旧批准，查询代替重发，新版本需要自己的批准 | `npx tsx examples/openai-agents-sdk-tool.ts` |
 | `langgraph-tool-node.ts` | 形状类似 LangGraph.js 的 `StateGraph` 和 `ToolNode`。不导入 `@langchain/langgraph` | 按旧目标版本规划的写入会被推迟。在当前版本上重新规划后，批准并只发送一次 | `npx tsx examples/langgraph-tool-node.ts` |
+| `anthropic-tool-use.ts` | 形状类似 Anthropic Messages API 的 `tool_use` / `tool_result` 内容块。不导入 `@anthropic-ai/sdk`，也不调用真实模型 | 脚本 `tool_use` 会暂停等待批准；目标变更拒绝旧批准；查询代替重发；在新版本上重新规划后，批准并只返回一次 `tool_result` | `npx tsx examples/anthropic-tool-use.ts` |
 | `custom-read-tool.ts` | 无。一个本地读工具 | 校验读参数，在截止时间内重试一次合成的暂时失败，并复用仓库里的证据夹具 | `npx tsx examples/custom-read-tool.ts` |
 
 说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。
