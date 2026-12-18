@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Examples
+
+- Gate a write in an Anthropic Messages API-shaped `tool_use` / `tool_result` loop in `examples/anthropic-tool-use.ts`. The file mimics those content blocks and does not install `@anthropic-ai/sdk`. It runs offline and does not call a live model. A scripted proposal pauses for approval, a goal change rejects the old approval, lookup replaces a resend, and a re-plan on the new revision is approved and returned once as a `tool_result`.
+
+This example keeps the ledger in memory. It does not start DBOS or Postgres, and it does not survive a crash.
+
 ### Fixes
 
 - The demo no longer initializes a database just because the shell exports `DATABASE_URL`. If it is set, choose `npm run demo -- --ephemeral` for a temporary database or `npm run demo -- --use-database-url` for a dedicated persistent Lab database. Without the variable, `npm run demo` still starts a temporary database.

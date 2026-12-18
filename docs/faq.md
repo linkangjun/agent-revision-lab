@@ -36,9 +36,9 @@ No. The default model is scripted and does not call an inference API. The workbe
 
 An optional OpenAI path exists. Set `OPENAI_API_KEY` and an explicit `OPENAI_MODEL` in the server and worker environment, then choose OpenAI in the workbench. The adapter calls Chat Completions with tool calls and a 1,000-token output cap. The key stays in those processes. The wire protocol is tested with mocked responses. No paid live model run is claimed.
 
-## How does this work with LangGraph.js, the OpenAI Agents SDK, the Vercel AI SDK, or MCP?
+## How does this work with LangGraph.js, the OpenAI Agents SDK, the Vercel AI SDK, MCP, or Anthropic Messages?
 
-The examples put the same in-memory approval check in front of a call shaped like each of those APIs. A row that names a framework does not import that SDK. Nothing in this table starts a checkpointer, a hosted MCP server, or a provider. The crash-safe path is still the Postgres worker in this repository, which is a separate executor from a LangGraph checkpointer. This repository has no Temporal adapter.
+The examples put the same in-memory approval check in front of a call shaped like each of those APIs. A row that names a framework does not import that SDK. Nothing in this table starts a checkpointer, a hosted MCP server, or a provider. The Anthropic row mimics `tool_use` and `tool_result` blocks and does not call the Messages API. The crash-safe path is still the Postgres worker in this repository, which is a separate executor from a LangGraph checkpointer. This repository has no Temporal adapter.
 
 | Example | Shape it mimics | Run |
 | --- | --- | --- |
@@ -47,6 +47,7 @@ The examples put the same in-memory approval check in front of a call shaped lik
 | [`examples/openai-agents-sdk-tool.ts`](../examples/openai-agents-sdk-tool.ts) | OpenAI Agents SDK `tool({ needsApproval, execute })` | `npx tsx examples/openai-agents-sdk-tool.ts` |
 | [`examples/vercel-ai-sdk-tool.ts`](../examples/vercel-ai-sdk-tool.ts) | Vercel AI SDK `tool({ inputSchema, execute })` | `npx tsx examples/vercel-ai-sdk-tool.ts` |
 | [`examples/mcp-write-tool.ts`](../examples/mcp-write-tool.ts) | MCP `tools/call` | `npx tsx examples/mcp-write-tool.ts` |
+| [`examples/anthropic-tool-use.ts`](../examples/anthropic-tool-use.ts) | Anthropic Messages API `tool_use` / `tool_result` | `npx tsx examples/anthropic-tool-use.ts` |
 
 What each file checks is in [examples/README.md](../examples/README.md). The npm package is not published. Publishing waits on an `NPM_TOKEN` secret; see [publishing.md](publishing.md).
 
