@@ -2,46 +2,15 @@
  * OpenAI Agents SDK tool shape, gated by a revision-bound approval.
  * Run: npx tsx examples/openai-agents-sdk-tool.ts
  *
- * This file does not depend on `@openai/agents` or `zod`. The definition matches
- * tool({ name, description, parameters, needsApproval, execute }) from the
- * current JS/TS SDK. Official guides accept a Zod schema, a Standard Schema, or
- * a raw JSON schema for `parameters`; this stand-in takes the JSON schema.
- * `needsApproval: true` does not run `execute`. The run pauses and returns
- * `interruptions`. The host resolves each item with `state.approve(interruption)`
- * or `state.reject(interruption, { message })`, then resumes with
- * `run(agent, state)`. Call ids are read from `interruption.rawItem.callId`.
+ * This offline stand-in for @openai/agents pauses on needsApproval.
+ * Follow interruption.rawItem.callId to the held proposal. review simulates
+ * the host processing an explicit approval: it checks the revision and
+ * records the decision in both RunState and the operation. On resume, run
+ * checks decideWrite before execute. An in-flight write goes to lookup
+ * even if the latest approval attempt was rejected.
  *
- * In an app that installs the SDK:
- *
- *   import { Agent, run, tool } from '@openai/agents';
- *   import { z } from 'zod';
- *   import { approveOperation, decideWrite } from 'agent-revision-lab';
- *
- *   const publishReport = tool({
- *     name: 'publish_report',
- *     description: 'Publish one cited report.',
- *     parameters: z.object({ report: z.string().min(20) }),
- *     needsApproval: true,
- *     execute: async ({ report }) => {
- *       // Call this only after approveOperation and decideWrite allow the current revision.
- *       return publish(report);
- *     },
- *   });
- *
- *   const agent = new Agent({ name: 'Report publisher', instructions: '...', tools: [publishReport] });
- *   let result = await run(agent, goal);
- *   for (const interruption of result.interruptions) {
- *     const approval = approveOperation({ goalRevision, expectedRevision: operation.revision, operation });
- *     if (!approval.ok) result.state.reject(interruption, { message: approval.reason });
- *     else result.state.approve(interruption);
- *   }
- *   result = await run(agent, result.state);
- *
- * The scripted model below proposes the write. execute runs only when both
- * checks allow this operation on the current goal. An in-flight write is looked
- * up and is not sent again. No network. No API key. The ledger is in memory and
- * does not survive a crash. This is not a durable executor. The durable path is
- * still the Postgres worker.
+ * The model is scripted. The ledger is in memory and does not survive
+ * a crash. The durable path is the Postgres worker.
  */
 import assert from 'node:assert/strict';
 import {

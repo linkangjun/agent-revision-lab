@@ -17,6 +17,11 @@ const oldWrite: BoundOperation = {
 };
 
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: oldWrite }), { ok: true });
+assert.equal(decideWrite({
+  goalRevision, terminal: false, operation: oldWrite, argsHash: oldWrite.argsHash, now, lookupAvailable: true,
+}).action, 'wait_for_approval', 'Eligibility alone must not authorize a write');
+
+// Simulate the host recording the user's explicit approval for this proposal.
 oldWrite.state = 'APPROVED';
 oldWrite.approvedUntil = until;
 assert.deepEqual(decideWrite({
