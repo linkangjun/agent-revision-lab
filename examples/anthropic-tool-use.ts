@@ -2,47 +2,15 @@
  * Anthropic Messages API tool_use / tool_result shape, gated by a revision-bound approval.
  * Run: npx tsx examples/anthropic-tool-use.ts
  *
- * This file does not depend on `@anthropic-ai/sdk`. It mimics the Messages API
- * content blocks and runs fully offline. It does not call a live model. An
- * assistant message carries one `tool_use` block (`id`, `name`, `input`). The
- * following user message carries one `tool_result` block with the same
- * `tool_use_id`. `stop_reason` is `tool_use` on that proposal. A kept result for
- * the current revision is followed by an `end_turn` text block. The tool
- * definition uses `input_schema`.
+ * This offline example mimics one Anthropic Messages API tool_use block.
+ * createMessage binds its id, tool name and validated input to a proposal.
+ * applyToolUse pauses until the host records approval for that proposal.
+ * On dispatch or lookup, appendToolResult pairs the receipt with the original
+ * tool_use_id. Losing that message does not authorize a second send.
+ * Only a receipt for the current goal can lead to end_turn.
  *
- * In an app that installs the SDK:
- *
- *   import Anthropic from '@anthropic-ai/sdk';
- *   import { approveOperation, decideWrite, canonicalHash } from 'agent-revision-lab';
- *
- *   const response = await client.messages.create({ model, max_tokens: 1024, tools, messages });
- *   messages.push({ role: 'assistant', content: response.content });
- *   const results = [];
- *   for (const block of response.content) {
- *     if (block.type !== 'tool_use') continue;
- *     const approval = approveOperation({ goalRevision, expectedRevision: operation.revision, operation });
- *     if (!approval.ok) {
- *       results.push({ type: 'tool_result', tool_use_id: block.id, content: approval.reason, is_error: true });
- *       continue;
- *     }
- *     const decision = decideWrite({
- *       goalRevision, terminal: false, operation,
- *       argsHash: canonicalHash(block.input),
- *       now: Date.now(), lookupAvailable: true,
- *     });
- *     // Perform the write only when the current revision is approved. Look up an in-flight write.
- *     if (decision.action !== 'dispatch') continue;
- *     const receipt = await publish(block.input);
- *     results.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(receipt) });
- *   }
- *   messages.push({ role: 'user', content: results });
- *
- * The scripted model below proposes the write. The tool runs only when both
- * checks allow this operation on the current goal. An in-flight write is looked
- * up and is not sent again. A `tool_result` for that call is returned once.
- * No network. No API key. The ledger is in memory and does not survive a crash.
- * This is not a durable executor and is not a call to the Messages API. The
- * durable path is still the Postgres worker.
+ * The model is scripted. The ledger is in memory and does not survive
+ * a crash. The durable path is the Postgres worker.
  */
 import assert from 'node:assert/strict';
 import {

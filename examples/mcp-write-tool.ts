@@ -2,33 +2,15 @@
  * MCP tools/call shape, gated by a revision-bound approval.
  * Run: npx tsx examples/mcp-write-tool.ts
  *
- * This file does not depend on `@modelcontextprotocol/sdk`. The request matches
- * tools/call: method, name, arguments, and a call id. In a host that already
- * installs an MCP SDK:
+ * This offline example mimics MCP tools/call without an SDK or server.
+ * propose uses the JSON-RPC request id as the operation id in this fixture.
+ * A real host needs a stable operation id across sessions and retries.
+ * handleToolsCall checks the request against the proposal, then asks
+ * decideWrite whether to wait, dispatch or look up the original receipt.
+ * The host records approval separately; a lookup needs no new approval.
  *
- *   import { Server } from '@modelcontextprotocol/sdk/server/index.js';
- *   import { CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
- *   import { approveOperation, decideWrite, canonicalHash } from 'agent-revision-lab';
- *
- *   server.setRequestHandler(CallToolRequestSchema, async (request) => {
- *     // request.method is "tools/call". Use params.name, params.arguments, and the JSON-RPC id.
- *     const approval = approveOperation({ goalRevision, expectedRevision: goalRevision, operation });
- *     if (!approval.ok) return refuse(approval.reason);
- *     const decision = decideWrite({
- *       goalRevision, terminal: false, operation,
- *       argsHash: canonicalHash(request.params.arguments),
- *       now: Date.now(), lookupAvailable: true,
- *     });
- *     // Perform the write only when the current revision is approved. Look up an in-flight write.
- *     if (decision.action !== 'dispatch') return held(decision);
- *     return publish(request.params.arguments);
- *   });
- *
- * The scripted model below proposes the write. The tools/call runs only when
- * both checks allow this operation on the current goal. An in-flight write is
- * looked up and is not called again. No network. No API key. The ledger is in
- * memory and does not survive a crash. This is not a durable executor and is
- * not a hosted MCP server. The durable path is still the Postgres worker.
+ * The model is scripted. The ledger is in memory and does not survive
+ * a crash. The durable path is the Postgres worker.
  */
 import assert from 'node:assert/strict';
 import {
@@ -177,18 +159,15 @@ type GateResult =
 /** Call the destination only for a dispatch. An in-flight write is looked up and is not called again. */
 async function handleToolsCall(request: ToolsCallRequest, operation: BoundOperation): Promise<GateResult> {
   if (request.method !== 'tools/call') throw new Error('Only tools/call is handled here');
-  const validation = validateCall(
-    { id: request.id, name: request.params.name, arguments: request.params.arguments },
-    [publishSpec],
-  );
-  if (!validation.ok) throw new Error(validation.error);
-  // Same exact-{ report } check as the proposal. A schema miss must not reach the destination.
-  reportOf({ id: request.id, name: request.params.name, arguments: request.params.arguments });
+  const input = reportOf({ id: request.id, name: request.params.name, arguments: request.params.arguments });
+  if (request.id !== operation.id) throw new Error('request id does not match the bound operation');
+  const argsHash = canonicalHash(input);
+  if (argsHash !== operation.argsHash) throw new Error('request arguments drifted from the bound operation');
   const decision = decideWrite({
     goalRevision,
     terminal: false,
     operation,
-    argsHash: canonicalHash(request.params.arguments),
+    argsHash,
     now,
     lookupAvailable: true,
   });
@@ -242,6 +221,9 @@ assert.equal(sends, 0, 'A proposal is not a send');
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), { ok: true });
 old.operation.state = 'APPROVED';
 old.operation.approvedUntil = until;
+const unrelated = { ...old.request, id: 'another-call' };
+await assert.rejects(() => handleToolsCall(unrelated, old.operation), /request id/);
+assert.equal(sends, 0, 'A different call cannot use this approval, even with identical arguments');
 const sent = await handleToolsCall(old.request, old.operation);
 assert.equal(sent.action, 'dispatch');
 assert.equal(sends, 1);
@@ -255,6 +237,9 @@ goalRevision = 2;
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), {
   ok: false, reason: 'stale_revision',
 });
+await assert.rejects(() => handleToolsCall(unrelated, old.operation), /request id/);
+const changed = { ...old.request, params: { ...old.request.params, arguments: { report: 'A different compatibility report.' } } };
+await assert.rejects(() => handleToolsCall(changed, old.operation), /arguments/);
 const lookedUp = await handleToolsCall(old.request, old.operation);
 assert.equal(lookedUp.action, 'lookup');
 assert.equal(sends, 1, 'Lost receipt: lookup returns the committed report and the send count stays 1');

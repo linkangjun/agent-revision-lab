@@ -2,47 +2,15 @@
  * LangGraph.js ToolNode shape, gated by a revision-bound approval.
  * Run: npx tsx examples/langgraph-tool-node.ts
  *
- * This file does not depend on `@langchain/langgraph`, `@langchain/core`, or
- * `zod`. It mirrors the shape rather than importing LangGraph. `tool()` matches
- * `tool(func, { name, description, schema })`. Guides pass a Zod schema; this
- * stand-in takes the JSON schema. `new ToolNode([tool])` matches the prebuilt
- * tools node: `invoke` reads `tool_calls` on the last AI message and would call
- * `tool.invoke`. The revision gate runs before that call. `StateGraph` matches
- * `addNode`, `addEdge`, `addConditionalEdges`, and `compile().invoke`.
- * `messages` are appended. Every other field is replaced. `START` and `END` are
- * the `"__start__"` and `"__end__"` sentinels.
+ * This offline example mimics LangGraph.js StateGraph and ToolNode.
+ * The revision checks in ToolNode.invoke are custom to this example.
+ * They run before tool.invoke and bind one call on the last AI message
+ * to the planned operation. A stale plan returns to the agent for a new
+ * proposal and approval. Resuming an unanswered in-flight call looks up
+ * the existing receipt. There is no LangGraph SDK or checkpointer here.
  *
- * In an app that installs LangGraph:
- *
- *   import { StateGraph, START, END } from '@langchain/langgraph';
- *   import { ToolNode } from '@langchain/langgraph/prebuilt';
- *   import { tool } from '@langchain/core/tools';
- *   import { z } from 'zod';
- *   import { approveOperation, decideWrite, canonicalHash } from 'agent-revision-lab';
- *
- *   const publishReport = tool(async ({ report }) => publish(report), {
- *     name: 'publish_report',
- *     description: 'Publish one cited report.',
- *     schema: z.object({ report: z.string().min(20) }),
- *   });
- *
- *   const graph = new StateGraph(Annotation)
- *     .addNode('agent', plan)
- *     .addNode('tools', new ToolNode([publishReport]))
- *     .addEdge(START, 'agent')
- *     .addConditionalEdges('agent', route)
- *     .addEdge('tools', 'agent')
- *     .compile();
- *
- * The scripted model below proposes the write from the agent node. The tools
- * node invokes it only when both checks allow this operation on the current
- * goal. A tool call planned against an older revision is deferred and is not
- * invoked. The agent node then plans again on the current revision. That plan
- * needs its own approval and is sent once. An in-flight write is looked up and
- * is not sent again. No network. No API key. The ledger is in memory and does
- * not survive a crash. A later invoke starts at `tools` when the last message
- * is still an unanswered tool call. That stands in for resuming a thread. This
- * file has no checkpointer. The durable path is still the Postgres worker.
+ * The model is scripted. The ledger is in memory and does not survive
+ * a crash. The durable path is the Postgres worker.
  */
 import assert from 'node:assert/strict';
 import {
@@ -264,11 +232,14 @@ class ToolNode {
     if (!selected) throw new Error(`ToolNode has no tool ${request.name}`);
     const input = reportOf(asCall(request));
     const operation = requireOperation(state);
+    if (request.id !== operation.id) throw new Error('tool call id does not match the bound operation');
+    const argsHash = canonicalHash(input);
+    if (argsHash !== operation.argsHash) throw new Error('tool arguments drifted from the bound operation');
     const decision = decideWrite({
       goalRevision: state.goalRevision,
       terminal: false,
       operation,
-      argsHash: canonicalHash(request.args),
+      argsHash,
       now,
       lookupAvailable: true,
     });
@@ -554,6 +525,10 @@ console.log(`revision 2 paused for approval: ${replannedCall.tool_calls[0].name}
 assert.deepEqual(approveOperation({ goalRevision: state.goalRevision, expectedRevision: 2, operation: replanned }), { ok: true });
 replanned.state = 'APPROVED';
 replanned.approvedUntil = until;
+const call = replannedCall.tool_calls[0];
+const unrelated = { ...replannedCall, tool_calls: [{ ...call, id: 'another-call' }] };
+await assert.rejects(() => toolsNode.invoke({ ...state, messages: [unrelated] }), /call id/);
+assert.equal(sends, 0, 'Identical arguments do not authorize a different call');
 state = await graph.invoke(state);
 assert.deepEqual(graph.trace, ['tools', 'agent']);
 assert.equal(sends, 1, 'The current revision is sent once from the tools node');
@@ -568,6 +543,9 @@ console.log(`revision 2 approved; tool.invoke ran once: ${receipt.reportId}`);
 
 // The graph step that carried the receipt was lost. The same tools node looks it up.
 replanned.state = 'IN_FLIGHT';
+await assert.rejects(() => toolsNode.invoke({ ...state, messages: [unrelated] }), /call id/);
+const changed = { ...replannedCall, tool_calls: [{ ...call, args: { report: 'A different compatibility report.' } }] };
+await assert.rejects(() => toolsNode.invoke({ ...state, messages: [changed] }), /arguments/);
 const lookedUp = await toolsNode.invoke({
   ...state,
   messages: [replannedCall],

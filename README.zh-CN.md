@@ -214,6 +214,8 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 
 `agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。下面的示例把同样的批准检查放在普通循环、模拟的供应商响应，以及几种框架形状的工具前面。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
 
+从[普通循环](examples/plain-loop.ts)开始。`approveOperation` 只检查提案是否仍可批准，操作仍处于 `PROPOSED`。用户明确批准后，宿主程序才为该操作记录 `APPROVED` 和有效期 `approvedUntil`。恢复时先核对调用 ID 和参数，再直接调用 `decideWrite`。如果此时再次要求通过批准检查，已批准的写入和进行中的回执查询都会被拦下。
+
 `npm run examples:smoke` 用 `tsx` 运行 `examples/*.ts` 里的每一个文件。子进程拿不到 API key；示例一旦访问网络，命令就会失败。表里点名某个框架时，文件只是模仿该 API 的形状，并没有导入真正的 SDK。
 
 | 示例 | 模仿的框架形状 | 演示的内容 | 运行 |

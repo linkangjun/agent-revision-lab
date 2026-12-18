@@ -214,6 +214,8 @@ The runnable workbench compares two synthetic API versions. Adapting it to a rea
 
 `agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. The examples put that gate in front of a plain loop, mocked provider fixtures, and the framework-shaped tools below. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
 
+Start with [the plain loop](examples/plain-loop.ts). `approveOperation` checks whether a proposal is still eligible for approval. It leaves the operation in `PROPOSED`. After explicit approval, the host records `APPROVED` and `approvedUntil` for that operation. On resume, match the call ID and arguments, then use `decideWrite` directly. Requiring another approval check here would block both dispatch and receipt lookup.
+
 `npm run examples:smoke` runs every `examples/*.ts` file with `tsx`. It passes no API keys and fails if an example contacts the network. A row that names a framework is shaped like that API and does not import the real SDK.
 
 | Example | Framework shape it mimics | What it demonstrates | Run |

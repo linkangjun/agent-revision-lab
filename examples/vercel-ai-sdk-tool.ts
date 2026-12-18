@@ -2,30 +2,14 @@
  * Vercel AI SDK tool shape, gated by a revision-bound approval.
  * Run: npx tsx examples/vercel-ai-sdk-tool.ts
  *
- * This file does not depend on the `ai` package. The definition matches
- * tool({ description, inputSchema, execute }). In an app that installs the SDK:
+ * This offline stand-in for the Vercel AI SDK mimics
+ * tool({ description, inputSchema, execute }). Follow gatedExecute:
+ * the host checks decideWrite before calling execute with the operation id.
+ * A proposal waits for explicit approval. An in-flight operation goes to
+ * lookup instead. Registering a tool alone does not enforce those checks.
  *
- *   import { tool, jsonSchema } from 'ai';
- *   import { approveOperation, decideWrite, canonicalHash } from 'agent-revision-lab';
- *
- *   const publishReport = tool({
- *     description: 'Publish one cited report.',
- *     inputSchema: jsonSchema({
- *       type: 'object',
- *       properties: { report: { type: 'string', minLength: 20 } },
- *       required: ['report'],
- *       additionalProperties: false,
- *     }),
- *     execute: async ({ report }, { toolCallId }) => {
- *       // Call this only after approveOperation and decideWrite allow the current revision.
- *       return publish(report, toolCallId);
- *     },
- *   });
- *
- * The scripted model below proposes the write. execute runs only when both
- * checks allow this operation on the current goal. An in-flight write is looked
- * up and is not sent again. No network. No API key. The ledger is in memory and
- * does not survive a crash. The durable path is still the Postgres worker.
+ * The model is scripted. The ledger is in memory and does not survive
+ * a crash. The durable path is the Postgres worker.
  */
 import assert from 'node:assert/strict';
 import {
@@ -153,11 +137,13 @@ type GateResult =
 
 /** Call execute only for a dispatch. An in-flight write is looked up and is not sent again. */
 async function gatedExecute(operation: BoundOperation, input: ReportInput): Promise<GateResult> {
+  const argsHash = canonicalHash(input);
+  if (argsHash !== operation.argsHash) throw new Error('tool arguments drifted from the bound operation');
   const decision = decideWrite({
     goalRevision,
     terminal: false,
     operation,
-    argsHash: canonicalHash(input),
+    argsHash,
     now,
     lookupAvailable: true,
   });
@@ -201,6 +187,10 @@ goalRevision = 2;
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), {
   ok: false, reason: 'stale_revision',
 });
+await assert.rejects(
+  () => gatedExecute(old.operation, { report: 'A different compatibility report.' }),
+  /arguments drifted/,
+);
 const lookedUp = await gatedExecute(old.operation, old.input);
 assert.equal(lookedUp.action, 'lookup');
 assert.equal(sends, 1, 'The uncertain write is looked up, not sent again');
