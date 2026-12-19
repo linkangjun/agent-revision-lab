@@ -15,6 +15,7 @@ This example keeps the ledger in memory. It does not start DBOS or Postgres, and
 
 ### Docs
 
+- The no-install replay now includes both recorded scenarios: goal revision with a stale approval, and a missing receipt after the worker stopped. The crash recording shows the write left `IN_FLIGHT`, then a lookup that finishes with one write. The page stays an offline walkthrough with synthetic data. It does not start Postgres or DBOS, call a model, or write a report. The real `SIGKILL` recovery regression remains in `tests/integration/durable.test.ts`. Deep-link the crash recording with `?scenario=missing-receipt`.
 - Open the repository in GitHub Codespaces and run `npm run demo`. The dev container uses Node 22 on Debian bookworm, installs dependencies with `npm ci`, and forwards port 4317 as Workbench. Confirm the port is private in Codespaces before opening it. The demo still starts its own ephemeral Postgres and listens on localhost. The configuration does not automatically forward other ports, including that temporary database.
 - Inside GitHub Codespaces (`CODESPACES=true`), the workbench also accepts the forwarded host `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` and that `https` origin. A different codespace name, or any other `app.github.dev` host, is refused. Outside Codespaces the host check is unchanged.
 

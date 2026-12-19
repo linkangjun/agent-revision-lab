@@ -12,7 +12,7 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
 [![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#faq)
 
-**[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid.
+**[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid, or open the crash recording where a missing receipt is looked up instead of resent.
 
 [Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
@@ -72,7 +72,7 @@ Click **Revise goal** before approval. The previous proposal becomes abandoned a
 
 ### No install
 
-The same revision is recorded in [`docs/try`](docs/try/index.html). Follow the guide to reach a pending proposal, revise the goal, see the old proposal abandoned, and approve the new one. Restart replay returns to the beginning. The recording does not run a model or write a report. Open it at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild the page with `npm run build:replay` after `node scripts/capture-replay.mjs` against a running demo.
+Two recorded walkthroughs are in [`docs/try`](docs/try/index.html). The default recording revises a waiting goal, abandons the old proposal, and approves the new one. The second recording, also at [`?scenario=missing-receipt`](https://linkangjun.github.io/agent-revision-lab/try/?scenario=missing-receipt), shows an approved write left `IN_FLIGHT` after the worker stopped, then a lookup that finishes with one write. Restart replay returns the active scenario to the beginning. These pages are offline recordings with synthetic data: they do not start Postgres or DBOS, run a model, or write a report. The real `SIGKILL` recovery regression is [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts). Open the replay at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). Rebuild the page with `npm run build:replay` after `npx tsx scripts/capture-replay.mjs` against a running demo.
 
 ## Failure walkthrough
 

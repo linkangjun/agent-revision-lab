@@ -12,7 +12,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933)](package.json)
 [![npm](https://img.shields.io/badge/npm-not%20published-lightgrey)](#常见问题)
 
-**[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效。
+**[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效；也可以打开崩溃回放，看丢失的回执如何被查询而不是重发。
 
 [快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
 
@@ -72,7 +72,7 @@ npm ci && npm run demo
 
 ### 不安装也能看
 
-同一次目标修改录在 [`docs/try`](docs/try/index.html)。按引导播放：进入待审批状态，修改目标，看到旧提案作废，再批准新提案。点击 Restart replay 可从头重播；回放不会调用模型或写入报告。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `node scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
+[`docs/try`](docs/try/index.html) 里有两段录制。默认回放修改等待中的目标，旧提案作废，再批准新提案。第二段也可通过 [`?scenario=missing-receipt`](https://linkangjun.github.io/agent-revision-lab/try/?scenario=missing-receipt) 打开：批准后的写入在 Worker 停止后保持 `IN_FLIGHT`，恢复时查询回执，最终只有一次写入。Restart replay 会把当前场景从头重播。这些页面是带合成数据的离线录制：不启动 Postgres 或 DBOS，不调用模型，也不写入报告。真实的 `SIGKILL` 恢复回归在 [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `npx tsx scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
 
 ## 故障走查
 
