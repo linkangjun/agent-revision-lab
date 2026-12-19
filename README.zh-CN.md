@@ -138,6 +138,8 @@ const staleOperation = await post(`/api/runs/${id}/commands`, {
 
 批准记录绑定操作 ID、目标版本和参数的规范化哈希，五分钟后过期。拿上一版提案去批准，不会发出写入。
 
+派发前，如果 Worker 无法解析批准的到期时间，就会要求重新批准。重放旧命令不会续期。已经发出的写入仍然先查回执，无法确认时等待对账。
+
 ### 3. 远端已经提交，Worker 却退出了
 
 崩溃场景在集成测试里，不在工作台按钮上。[`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) 启动真实 Worker，让演示发布端写完报告，然后在回执落库前对 Worker 发送 `SIGKILL`。操作保持 `IN_FLIGHT`。测试接着修改目标，并用同一个执行器 ID 启动替代 Worker。

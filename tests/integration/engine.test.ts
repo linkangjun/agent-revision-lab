@@ -259,6 +259,40 @@ describe('Engine and Store on Postgres (stub model/effects, no workflow dispatch
     expect(respond).toHaveBeenCalledTimes(2);
   });
 
+  it('requires fresh approval after an unreadable expiry and reconciles a lost receipt once', async () => {
+    const effects = stubEffects();
+    effects.publish.mockRejectedValueOnce(new Error('Lost receipt'));
+    const engine = new Engine(store, { effects });
+    const run = await create();
+    const op = await propose(engine, run.id);
+    await store.command(run.id, approval(op));
+    const corruptExpiry = () => store.tx(async c => {
+      const [current] = await store.operations(run.id, c);
+      await store.putOperation({ ...current, approvedUntil: 'not-a-date' }, c);
+    });
+    await corruptExpiry();
+    await engine.tick(run.id);
+    expect(effects.publish).not.toHaveBeenCalled();
+    const waiting = await store.detail(run.id);
+    expect(waiting.run.status).toBe('WAITING_APPROVAL');
+    expect(waiting.operations).toMatchObject([{ id: op.id, state: 'PROPOSED', approvedUntil: null, attempts: 0 }]);
+    expect(waiting.events.filter(event => event.type === 'approval.expired')).toHaveLength(1);
+
+    // Replaying the original command must not renew an expired approval.
+    await store.command(run.id, approval(op));
+    expect(await engine.tick(run.id)).toBe('wait');
+    expect(effects.publish).not.toHaveBeenCalled();
+    await store.command(run.id, approval(op, 'fresh-approval'));
+    await engine.tick(run.id);
+    expect((await store.operations(run.id))[0].state).toBe('IN_FLIGHT');
+    await corruptExpiry();
+    effects.lookup.mockResolvedValueOnce({ found: true, result: { ok: true, reportId: op.id, revision: op.revision } });
+    await engine.tick(run.id);
+    expect((await store.operations(run.id))[0]).toMatchObject({ state: 'CONFIRMED', attempts: 1 });
+    expect(effects.publish).toHaveBeenCalledTimes(1);
+    expect(effects.lookup).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses to dispatch if stored operation arguments no longer match the approved hash', async () => {
     const effects = stubEffects();
     const engine = new Engine(store, { effects });

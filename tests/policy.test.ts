@@ -52,6 +52,19 @@ describe('decideWrite', () => {
     })).toEqual({ action: 'wait_for_reconciliation', reason: 'unknown' });
   });
 
+  it('rejects an unreadable expiry or a non-finite clock without blocking reconciliation', () => {
+    const approved = operation({ state: 'APPROVED', approvedUntil: 'not-a-date' });
+    const expired = { action: 'reject', reason: 'expired' };
+    expect(decideWrite({ ...base, operation: approved })).toEqual(expired);
+    const valid = operation({ state: 'APPROVED', approvedUntil: new Date(now + 60_000).toISOString() });
+    for (const clock of [NaN, -Infinity, Infinity]) {
+      expect(decideWrite({ ...base, operation: valid, now: clock })).toEqual(expired);
+    }
+    expect(decideWrite({
+      ...base, now: NaN, operation: { ...approved, state: 'IN_FLIGHT' },
+    })).toEqual({ action: 'lookup' });
+  });
+
   it('dispatches only a current unexpired approval of the same arguments', () => {
     const approved = operation({
       state: 'APPROVED', approvedUntil: new Date(now + 60_000).toISOString(),

@@ -10,6 +10,7 @@ This example keeps the ledger in memory. It does not start DBOS or Postgres, and
 
 ### Fixes
 
+- Treat an unparseable approval expiry as expired before dispatch in both the worker and `decideWrite`. The helper also rejects a non-finite `now`. In-flight writes still go to lookup or reconciliation.
 - The demo no longer initializes a database just because the shell exports `DATABASE_URL`. If it is set, choose `npm run demo -- --ephemeral` for a temporary database or `npm run demo -- --use-database-url` for a dedicated persistent Lab database. Without the variable, `npm run demo` still starts a temporary database.
 
 ### Docs
