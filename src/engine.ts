@@ -3,6 +3,7 @@ import type { Model, Operation, Run, ToolCall, ToolSpec } from './contracts.js';
 import { buildContext, canonicalHash, validateCall, withTimeout } from './core.js';
 import { Store, terminal } from './store.js';
 import { scriptedModel, createOpenAIModel } from './models.js';
+import { approvalIsCurrent } from './policy.js';
 
 export const tools: ToolSpec[] = [
   { name: 'inspect_specs', description: 'Read the synthetic stable v1/v2 API evidence. Beta endpoints are excluded. Cite evidence IDs in the report.', effect: 'read', parameters: { type: 'object', properties: { includePagination: { type: 'boolean' } }, required: ['includePagination'], additionalProperties: false } },
@@ -125,7 +126,7 @@ export class Engine {
           if (live.revision !== current.revision || terminal(live.status) || current.state !== 'APPROVED') return false;
           if (Date.parse(live.deadline) <= Date.now()) { live.status = 'EXPIRED'; await this.store.event(c, live, 'run.expired'); return false; }
           if (canonicalHash(current.args) !== current.argsHash) throw new Error('Operation argument integrity failure');
-          if (!current.approvedUntil || Date.parse(current.approvedUntil) <= Date.now()) {
+          if (!approvalIsCurrent(current.approvedUntil, Date.now())) {
             current.state = 'PROPOSED'; current.approvedUntil = null; await this.store.putOperation(current, c); live.status = 'WAITING_APPROVAL';
             await this.store.event(c, live, 'approval.expired', { operationId }); return false;
           }

@@ -138,6 +138,8 @@ const staleOperation = await post(`/api/runs/${id}/commands`, {
 
 An approval stores the operation id, the goal revision, and the canonical argument hash. It expires after five minutes. A matching command against a proposal from the previous revision does not dispatch.
 
+If the worker cannot parse the approval expiry before dispatch, it asks for fresh approval. Replaying the old command does not renew it. If the write is already in flight, the worker still looks up the receipt or waits for reconciliation.
+
 ### 3. The worker dies after the remote commit
 
 The crash case is an integration test, not a button in the workbench. [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) starts a real worker, lets the fixture publisher commit the report, then `SIGKILL`s the worker before the receipt is stored. The operation stays `IN_FLIGHT`. The test then revises the goal and starts a replacement with the same executor ID.

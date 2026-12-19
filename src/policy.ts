@@ -23,6 +23,11 @@ export function approveOperation(input: {
   return { ok: true };
 }
 
+/** A new dispatch requires positive evidence that the approval is still valid. */
+export function approvalIsCurrent(approvedUntil: BoundOperation['approvedUntil'], now: number): boolean {
+  return typeof approvedUntil === 'string' && Number.isFinite(now) && Date.parse(approvedUntil) > now;
+}
+
 export type WriteDecision =
   | { action: 'wait_for_approval' }
   | { action: 'dispatch' }
@@ -62,7 +67,7 @@ export function decideWrite(input: {
   }
   if (operation.state === 'PROPOSED') return { action: 'wait_for_approval' };
   if (operation.argsHash !== input.argsHash) return { action: 'reject', reason: 'args_mismatch' };
-  if (!operation.approvedUntil || Date.parse(operation.approvedUntil) <= input.now) {
+  if (!approvalIsCurrent(operation.approvedUntil, input.now)) {
     return { action: 'reject', reason: 'expired' };
   }
   return { action: 'dispatch' };
