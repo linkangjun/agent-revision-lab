@@ -72,7 +72,7 @@ npm ci && npm run demo
 
 ### 不安装也能看
 
-[`docs/try`](docs/try/index.html) 里有两段录制。默认回放修改等待中的目标，旧提案作废，再批准新提案。第二段也可通过 [`?scenario=missing-receipt`](https://linkangjun.github.io/agent-revision-lab/try/?scenario=missing-receipt) 打开：批准后的写入在 Worker 停止后保持 `IN_FLIGHT`，恢复时查询回执，最终只有一次写入。Restart replay 会把当前场景从头重播。这些页面是带合成数据的离线录制：不启动 Postgres 或 DBOS，不调用模型，也不写入报告。真实的 `SIGKILL` 恢复回归在 [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。对着正在运行的演示执行 `npx tsx scripts/capture-replay.mjs` 后，用 `npm run build:replay` 重新构建。
+[`docs/try`](docs/try/index.html) 里有两段录制。默认回放修改等待中的目标，旧提案作废，再批准新提案。第二段也可通过 [`?scenario=missing-receipt`](https://linkangjun.github.io/agent-revision-lab/try/?scenario=missing-receipt) 打开：批准后的写入在 Worker 停止后保持 `IN_FLIGHT`，恢复时查询回执，最终只有一次写入。Restart replay 会把当前场景从头重播。这些页面是带合成数据的离线录制：不启动 Postgres 或 DBOS，不调用模型，也不写入报告。真实的 `SIGKILL` 恢复回归在 [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。更新两段录制时，先执行 `npx tsx scripts/capture-replay.mjs`，再运行 `npm run build:replay`。脚本自行启动临时 Postgres、本机回环 API 和 Worker，忽略 `ARL_E2E_URL`，无需提前启动演示。
 
 ## 故障走查
 
