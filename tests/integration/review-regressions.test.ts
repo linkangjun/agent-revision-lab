@@ -85,6 +85,14 @@ describe('Release regressions on Postgres', () => {
     return { status: response.status, body: await response.json() };
   }
 
+  it('accepts the assigned loopback origin and rejects other ports when listening on port zero', async () => {
+    const check = (value: string) => fetch(origin + '/api/health', { headers: { Origin: value } });
+    const health = await check(origin);
+    expect(health.status).toBe(200);
+    expect((await check('http://127.0.0.1:0')).status).toBe(403);
+    expect((await check('http://127.0.0.1:1')).status).toBe(403);
+  });
+
   it('returns 400 for malformed commands without changing the run or operation', async () => {
     const effects = stubEffects();
     effects.publish.mockRejectedValueOnce(new Error('Synthetic missing receipt'));

@@ -22,13 +22,13 @@ The durable demo needs Postgres. DBOS is the only task backend, and this alpha u
 
 You do not have to install Postgres yourself:
 
-- [GitHub Codespaces](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1) opens this repository on Node 22 and runs `npm ci` when the container is created. Then `npm run demo` starts a temporary database and listens on localhost. In the Ports tab, keep **4317 (Workbench)** set to **Port Visibility → Private**. The workbench has no sign-in. Stopping the demo removes that database.
+- [GitHub Codespaces](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1) is configured to use Node 22 and run `npm ci` when the container is created. Hosted startup and forwarding are unverified. Then `npm run demo` starts a temporary database and listens on localhost. In the Ports tab, keep **4317 (Workbench)** set to **Port Visibility → Private**. The workbench has no sign-in. Stopping the demo removes that database.
 - On your machine, `npm run demo` starts the same kind of temporary Postgres with `embedded-postgres`. `docker compose up --build` starts Postgres inside Compose, binds the workbench to localhost, and does not publish the database port.
 - The recorded page at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/) (`docs/try`) needs neither Docker nor Postgres. It replays a saved revision. It does not run a model or write a report. Restart replay returns to the beginning.
 
 The helpers exported for examples (`approveOperation`, `decideWrite`, and `revisionNode`) and the programs under [`examples/`](../examples/README.md) stay in memory. They do not start DBOS and do not survive a process exit. `npm run examples:smoke` runs every `examples/*.ts` file with no API keys and fails if an example opens a network connection.
 
-On `main`, if the shell already sets `DATABASE_URL`, `npm run demo` stops before connecting. `npm run demo -- --ephemeral` ignores that URL. `npm run demo -- --use-database-url` is only for a dedicated Lab database: it creates tables and keeps data after shutdown. On alpha.5 and earlier, unset `DATABASE_URL` before the demo. Those versions use it automatically and ignore these flags.
+Starting with alpha.6, if the shell already sets `DATABASE_URL`, `npm run demo` stops before connecting. `npm run demo -- --ephemeral` ignores that URL. `npm run demo -- --use-database-url` is only for a dedicated Lab database: it creates tables and keeps data after shutdown. On alpha.5 and earlier, unset `DATABASE_URL` before the demo. Those versions use it automatically and ignore these flags.
 
 ## Do I need a model API key?
 
@@ -86,7 +86,7 @@ An external write is not claimed to run exactly once. When the receipt is missin
 
 ## Is this production-ready?
 
-No. Version 0.1.0-alpha.5 is an experimental alpha for a trusted, single-user, local workbench. The default model is scripted. This is not a production multi-tenant service, a tool sandbox, or a claim that an arbitrary external write runs exactly once.
+No. Version 0.1.0-alpha.6 is an experimental alpha for a trusted, single-user, local workbench. The default model is scripted. This is not a production multi-tenant service, a tool sandbox, or a claim that an arbitrary external write runs exactly once.
 
 The API has no accounts. Authentication and tenant isolation are on the [roadmap](roadmap.md), before any hosted version. Also still open: automatic failure detection, cross-host takeover, rolling upgrades, and a published large-scale run. The queue allows eight active workflows. A run waiting for approval or reconciliation releases its slot. That is not a throughput or fairness result. What was actually checked is separated in [validation.md](validation.md). Deployment limits are in [SECURITY.md](../SECURITY.md).
 

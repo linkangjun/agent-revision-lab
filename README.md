@@ -28,9 +28,11 @@ Still frame of the revised run, with the old proposal abandoned: [docs/workbench
 
 No model API key. The scripted model is labeled in the workbench.
 
-On `main`, if your shell already sets `DATABASE_URL`, `npm run demo` stops before connecting. Use `npm run demo -- --ephemeral` to ignore it, or `npm run demo -- --use-database-url` only for a dedicated Lab database. The latter creates tables and keeps data after shutdown. **On alpha.5 and earlier, unset `DATABASE_URL` before trying the demo**: those versions use it automatically and ignore these flags.
+Starting with alpha.6, if your shell already sets `DATABASE_URL`, `npm run demo` stops before connecting. Use `npm run demo -- --ephemeral` to ignore it, or `npm run demo -- --use-database-url` only for a dedicated Lab database. The latter creates tables and keeps data after shutdown. **On alpha.5 and earlier, unset `DATABASE_URL` before trying the demo**: those versions use it automatically and ignore these flags.
 
 ### Codespaces
+
+Experimental setup. Hosted startup and port visibility have not been verified for this release.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1)
 

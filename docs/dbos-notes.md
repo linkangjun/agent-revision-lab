@@ -24,6 +24,14 @@ Independent executors can take queued work. This release does not automatically 
 
 An execution that ends in `ERROR` or `MAX_RECOVERY_ATTEMPTS_EXCEEDED` stays available for inspection. Address the cause before issuing the explicit retry command. It atomically creates a new execution for the same run and retains the goal, revision and operation history. Ordinary commands and the deadline job must not silently retry an errored execution. Resolve unknown operations before retrying. If an ended run still has an `IN_FLIGHT` operation, an explicit retry is allowed only for receipt recovery after an execution error. The run stays ended: the engine queries the existing operation and never calls the model or dispatches a new write. If lookup cannot confirm the outcome, the operation becomes `UNKNOWN` for manual reconciliation. Ended runs without in-flight operations cannot be retried.
 
+## Upgrading from alpha.5
+
+Back up the Lab database you intend to keep. Stop all old workers and the old API. Start the new API on the same database, check that `/api/health` reports `0.1.0-alpha.6`, then start the workers with their original executor IDs. With Compose, keep the project name and database volume. Never run two workers under the same ID.
+
+The DBOS application version stays at `0.1.0-alpha.2`. The schema and workflow step order are unchanged. An unreadable approval expiry now requires fresh approval before dispatch. Reconcile any write already in flight by its original operation ID; do not send it again.
+
+For the demo launcher, `npm run demo -- --use-database-url` explicitly selects a **dedicated Lab** database. `--ephemeral` starts an empty temporary database and cannot resume the old runs. With alpha.5 or earlier, unset `DATABASE_URL` before trying the temporary demo because the flags are ignored. See [validation](validation.md#010-alpha6--2026-12-21-asiashanghai) for the tested stop-and-restart path.
+
 ## Upgrading from alpha.4
 
 alpha.5 changes the package, health and export release version to `0.1.0-alpha.5`; the DBOS application version remains `0.1.0-alpha.2`. There is no schema migration or change to the durable workflow step order. The framework examples and `npm run bench:faults` run in memory and do not start DBOS or Postgres. The recorded page no longer shows **Export trace**; the local workbench export is unchanged.

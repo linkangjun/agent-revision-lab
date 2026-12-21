@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6 — 2026-12-21
+
+This release targets the local, single-user workbench. See [upgrade instructions](docs/dbos-notes.md#upgrading-from-alpha5) and [validation](docs/validation.md).
 
 ### Examples
 
@@ -10,13 +12,18 @@ This example keeps the ledger in memory. It does not start DBOS or Postgres, and
 
 ### Fixes
 
+- When the API binds to port 0, the workbench accepts its actual loopback origin instead of blocking the browser's module request with HTTP 403.
+- The offline MCP and LangGraph examples check the original call ID and arguments before dispatch or lookup. The Vercel example also checks the input before returning a receipt.
+- Replay capture uses a disposable local database and a dedicated loopback API for both recordings. It ignores an inherited demo URL and connects directly. The crash recording checks for one report POST and one lookup.
+- Update the Vite development dependency to 7.3.8. CI now runs the examples with a network guard.
+
 - Treat an unparseable approval expiry as expired before dispatch in both the worker and `decideWrite`. The helper also rejects a non-finite `now`. In-flight writes still go to lookup or reconciliation.
 - The demo no longer initializes a database just because the shell exports `DATABASE_URL`. If it is set, choose `npm run demo -- --ephemeral` for a temporary database or `npm run demo -- --use-database-url` for a dedicated persistent Lab database. Without the variable, `npm run demo` still starts a temporary database.
 
 ### Docs
 
 - The no-install replay now includes both recorded scenarios: goal revision with a stale approval, and a missing receipt after the worker stopped. The crash recording shows the write left `IN_FLIGHT`, then a lookup that finishes with one write. The page stays an offline walkthrough with synthetic data. It does not start Postgres or DBOS, call a model, or write a report. The real `SIGKILL` recovery regression remains in `tests/integration/durable.test.ts`. Deep-link the crash recording with `?scenario=missing-receipt`.
-- Open the repository in GitHub Codespaces and run `npm run demo`. The dev container uses Node 22 on Debian bookworm, installs dependencies with `npm ci`, and forwards port 4317 as Workbench. Confirm the port is private in Codespaces before opening it. The demo still starts its own ephemeral Postgres and listens on localhost. The configuration does not automatically forward other ports, including that temporary database.
+- The experimental Codespaces configuration requests Node 22, `npm ci` and port 4317. Hosted startup and forwarding were not tested. Check that the port is private before opening the workbench.
 - Inside GitHub Codespaces (`CODESPACES=true`), the workbench also accepts the forwarded host `${CODESPACE_NAME}-4317.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` and that `https` origin. A different codespace name, or any other `app.github.dev` host, is refused. Outside Codespaces the host check is unchanged.
 
 ## 0.1.0-alpha.5 — 2026-12-13

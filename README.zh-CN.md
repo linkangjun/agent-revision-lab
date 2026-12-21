@@ -28,9 +28,11 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 不需要模型 API Key。工作台会标明当前用的是脚本模型。
 
-在 `main` 分支，如果终端已设置 `DATABASE_URL`，`npm run demo` 会在连接前停止。想忽略它、使用临时库，运行 `npm run demo -- --ephemeral`。只有当它指向 Lab 专用数据库时，才使用 `npm run demo -- --use-database-url`；演示会建表，停止后保留数据。**使用 alpha.5 或更早版本时，请先取消设置 `DATABASE_URL`**，这些版本会自动使用它，并忽略上述参数。
+从 alpha.6 开始，如果终端已设置 `DATABASE_URL`，`npm run demo` 会在连接前停止。想忽略它、使用临时库，运行 `npm run demo -- --ephemeral`。只有当它指向 Lab 专用数据库时，才使用 `npm run demo -- --use-database-url`；演示会建表，停止后保留数据。**使用 alpha.5 或更早版本时，请先取消设置 `DATABASE_URL`**，这些版本会自动使用它，并忽略上述参数。
 
 ### Codespaces
+
+此入口为实验配置。本版尚未在托管环境验证启动流程和端口可见性。
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/linkangjun/agent-revision-lab?quickstart=1)
 

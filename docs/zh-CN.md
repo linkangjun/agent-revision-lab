@@ -4,7 +4,7 @@
 
 英文常见问题见 [faq.md](faq.md)。
 
-[Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.5**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
+[Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.6**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
 
 默认使用脚本模型，结果可复现，无需模型 API Key。OpenAI 适配器只完成了模拟 HTTP 协议测试，尚未验证真实模型调用。
 
@@ -30,7 +30,7 @@ cd agent-revision-lab
 npm ci && npm run demo
 ```
 
-未设置 `DATABASE_URL` 时，`npm run demo` 启动临时 Postgres，停止演示会删除本次数据。若已设置该变量，`main` 分支会在连接前要求选择：用 `npm run demo -- --ephemeral` 忽略它，或用 `npm run demo -- --use-database-url` 连接 Lab 专用库并保留数据。alpha.5 及更早版本会自动使用该变量，试用前请先取消设置。
+未设置 `DATABASE_URL` 时，`npm run demo` 启动临时 Postgres，停止演示会删除本次数据。若已设置该变量，从 alpha.6 开始会在连接前要求选择：用 `npm run demo -- --ephemeral` 忽略它，或用 `npm run demo -- --use-database-url` 连接 Lab 专用库并保留数据。alpha.5 及更早版本会自动使用该变量，试用前请先取消设置。
 
 不想安装时，打开[在线录制页面](https://linkangjun.github.io/agent-revision-lab/try/)（仓库里的同一页是 [`docs/try`](try/index.html)）：按钮逐步播放一次真实的目标修改，不连接服务器。更完整的说明见 [中文 README](../README.zh-CN.md)。
 
@@ -57,6 +57,12 @@ npm ci && npm run demo
 ## 已结束任务的回执恢复
 
 若外部写入已发出、执行随后报错，即使任务已取消，仍可点击 **Recover pending receipt** 显式查询原操作回执。任务保持结束，不会重新调用模型或发送写请求；查不到结果则进入人工对账。没有进行中写入的已结束任务仍不能重试。
+
+## 从 alpha.5 升级
+
+备份要保留的 Lab 专用数据库，停止全部旧 Worker 和 API。让新版 API 连接原库，确认 `/api/health` 返回 `0.1.0-alpha.6`，再用原执行器 ID 启动 Worker。使用 Compose 时保留项目名和数据库卷。演示启动器使用原专用库时需显式运行 `npm run demo -- --use-database-url`；临时库无法恢复原任务。
+
+DBOS 应用版本仍为 alpha.2，数据库结构和工作流步骤顺序不变。批准到期时间无法解析时，尚未发出的写入需要重新批准；已发出的写入仍按原操作 ID 对账，不重发。详见[停启验证与限制](validation.md#010-alpha6--2026-12-21-asiashanghai)。
 
 ## 从 alpha.4 升级
 
