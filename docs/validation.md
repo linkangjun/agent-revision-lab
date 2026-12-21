@@ -1,5 +1,15 @@
 # Release validation
 
+## 0.1.0-alpha.6 — 2026-12-21 (Asia/Shanghai)
+
+- Node 22.23.2: `npm run verify` passed type checks, 73 unit/UI tests, nine offline examples and the build. `npm run test:integration` passed 53 tests on disposable PostgreSQL, including process death, duplicate commands, unreadable approval expiry, demo database selection and replay capture. The recorder checks one report POST and one lookup across the injected crash.
+- With the API listening on an OS-assigned port, the browser initially received HTTP 403 for its own JavaScript module. After the fix that request returned 200, and the integration test still rejects origins using port 0 or another port. The built API and worker passed the local headless Edge workbench smoke: revision, approval, lost receipt, manual reconciliation, trace download and a 390px viewport. Health and both incident exports reported `0.1.0-alpha.6`.
+- Both static recordings passed a separate headless Edge walkthrough at 1440px and 375px, including the missing-receipt deep link and restart. No horizontal overflow or external requests were observed. These are desktop browser viewports, not physical devices.
+- Upgrade evidence reused from the alpha.5 tag to `1ca117c` on the same disposable database and executor ID. A revision-2 proposal survived a coordinated stop and restart. Replaying the revision was idempotent, the stale approval returned 409, and one fresh approval finished through a lost receipt. A second run recovered a committed report after an actual worker SIGKILL. Each run had one HTTP POST, one lookup and one report. Both builds used the same installed dependencies (the Vite development version differs between lockfiles). The engine, store and durable workflow have not changed since that check; the release candidate's HTTP origin and version changes were exercised separately.
+- The official npm audit reported zero vulnerabilities. `npm pack --dry-run` verified 35 files including both SDK entry points. This did not publish a package.
+
+See [upgrade notes](dbos-notes.md#upgrading-from-alpha5). The Codespaces configuration is experimental: only local host/origin checks ran, not hosted startup, port visibility or forwarding. No live model, real provider SDK, rolling upgrade, cross-host takeover, production isolation or scale was validated.
+
 ## 0.1.0-alpha.5 — 2026-12-13 (Asia/Shanghai)
 
 - `npm ci` and `npm run verify` passed: TypeScript, 63 non-integration tests, eight offline examples, and the production build. The MCP, OpenAI Agents SDK, and LangGraph.js examples use stand-in shapes. They do not install those SDKs and they do not make network calls. `npm test` includes the benchmark shape checks in `tests/bench-faults.test.ts` (24 seeded runs) and does not run the 200-run `npm run bench:faults` command.
