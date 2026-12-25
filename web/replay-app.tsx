@@ -92,6 +92,7 @@ export function ReplayApp({ search = typeof window === 'undefined' ? '' : window
           <button type="button" className="button primary" onClick={() => void continueRecording()}>Continue recording</button>}
         <button type="button" className="button outline" onClick={() => window.location.reload()}>Restart replay</button>
         <a href="https://github.com/linkangjun/agent-revision-lab#quickstart">Run the workbench locally</a>
+        <a href="https://github.com/linkangjun/agent-revision-lab">View on GitHub</a>
       </div>
     </section>
     <Workbench key={scenario + generation} traceExport={false} />

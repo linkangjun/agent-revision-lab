@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -118,6 +120,7 @@ describe('recorded demo scenario switcher', () => {
     expect(screen.getByRole('link', { name: 'Goal revision (stale approval)' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Missing receipt after crash (lookup, not resend)' }).getAttribute('href')).toBe('?scenario=missing-receipt');
     expect(screen.getByText(/recorded offline walkthrough with synthetic data/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'View on GitHub' }).getAttribute('href')).toBe('https://github.com/linkangjun/agent-revision-lab');
     expect(screen.queryByRole('button', { name: 'Continue recording' })).toBeNull();
     expect(await screen.findByRole('button', { name: 'Start run' })).toBeTruthy();
   });
@@ -137,5 +140,29 @@ describe('recorded demo scenario switcher', () => {
     expect(screen.queryByRole('button', { name: 'Continue recording' })).toBeNull();
     expect(screen.getByText(/1 attempt/)).toBeTruthy();
     expect(screen.getByText('Operation recovered')).toBeTruthy();
+  });
+});
+
+describe('recorded demo GitHub Pages landing', () => {
+  it('redirects the Pages root to the recorded demo with social preview tags', async () => {
+    const html = await readFile(resolve('docs/index.html'), 'utf8');
+    expect(html).toContain('url=./try/');
+    expect(html).toContain("location.replace('./try/' + location.search + location.hash)");
+    expect(html).toContain('href="./try/"');
+    expect(html).toContain('<link rel="canonical" href="https://linkangjun.github.io/agent-revision-lab/try/" />');
+    expect(html).toContain('property="og:image" content="https://linkangjun.github.io/agent-revision-lab/workbench.png"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+  });
+
+  it('publishes canonical and social preview tags on the recorded demo pages', async () => {
+    const pages = await Promise.all([
+      readFile(resolve('replay.html'), 'utf8'),
+      readFile(resolve('docs/try/index.html'), 'utf8'),
+    ]);
+    for (const html of pages) {
+      expect(html).toContain('<link rel="canonical" href="https://linkangjun.github.io/agent-revision-lab/try/" />');
+      expect(html).toContain('property="og:image" content="https://linkangjun.github.io/agent-revision-lab/workbench.png"');
+      expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    }
   });
 });
