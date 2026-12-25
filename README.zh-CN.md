@@ -44,9 +44,13 @@ npm run demo
 
 在 **Ports（端口）** 面板确认 **4317（Workbench）** 的 **Port Visibility（端口可见性）** 为 **Private（私有）**，再用浏览器打开。工作台没有自己的登录功能，请保持端口私有。演示监听 localhost，并启动自己的临时 Postgres。停止演示会删除这次临时库。
 
-本机有 Docker 时，一条命令：
+### 本机使用 Docker
+
+先克隆仓库，进入仓库目录后启动 Compose：
 
 ```sh
+git clone https://github.com/linkangjun/agent-revision-lab.git
+cd agent-revision-lab
 docker compose up --build
 ```
 
@@ -54,7 +58,9 @@ docker compose up --build
 
 第一次会构建镜像，之后会复用。用 `docker compose down` 停止并保留数据库命名卷。
 
-没有 Docker 时，需要 Node.js 22.12 或更新版本：
+### 本机使用 Node.js
+
+不需要 Docker。安装 Node.js 22.12 或更新版本后运行：
 
 ```sh
 git clone https://github.com/linkangjun/agent-revision-lab.git

@@ -44,9 +44,13 @@ npm run demo
 
 In the **Ports** tab, confirm that **4317 (Workbench)** has **Port Visibility → Private**, then open it in your browser. Keep it private: the Workbench has no sign-in of its own. The demo listens on localhost and starts its own ephemeral Postgres. Stopping the demo removes that database.
 
-One command with Docker:
+### Local with Docker
+
+Clone the repository and start Compose from its directory:
 
 ```sh
+git clone https://github.com/linkangjun/agent-revision-lab.git
+cd agent-revision-lab
 docker compose up --build
 ```
 
@@ -54,7 +58,9 @@ Open **http://127.0.0.1:4317**. Compose binds the workbench to localhost and doe
 
 The first start builds the image. Later starts reuse it. Stop and keep the database volume with `docker compose down`.
 
-No Docker, Node.js 22.12 or newer:
+### Local with Node.js
+
+No Docker required. Install Node.js 22.12 or newer, then:
 
 ```sh
 git clone https://github.com/linkangjun/agent-revision-lab.git
