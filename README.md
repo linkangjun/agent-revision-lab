@@ -82,6 +82,28 @@ Click **Revise goal** before approval. The previous proposal becomes abandoned a
 
 Two recorded walkthroughs are in [`docs/try`](docs/try/index.html). The default recording revises a waiting goal, abandons the old proposal, and approves the new one. The second recording, also at [`?scenario=missing-receipt`](https://linkangjun.github.io/agent-revision-lab/try/?scenario=missing-receipt), shows an approved write left `IN_FLIGHT` after the worker stopped, then a lookup that finishes with one write. Restart replay returns the active scenario to the beginning. These pages are offline recordings with synthetic data: they do not start Postgres or DBOS, run a model, or write a report. The real `SIGKILL` recovery regression is [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts). Open the replay at [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/). To refresh both recordings, run `npx tsx scripts/capture-replay.mjs`, then `npm run build:replay`. Capture starts its own temporary Postgres, loopback API and workers. It ignores `ARL_E2E_URL` and does not need a running demo.
 
+## How it works
+
+An approval is bound to one goal revision and the canonical argument hash of that write. `approveOperation` only checks that a current `PROPOSED` operation is still eligible; after the user approves, the host records `APPROVED` with `approvedUntil` and `argsHash`. If a crash or dropped response leaves the write `IN_FLIGHT`, recovery looks that operation up when a lookup exists, or waits for reconciliation when it does not, and a missing receipt is not sent again.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PROPOSED
+    PROPOSED --> APPROVED: approveOperation ok, host records APPROVED with approvedUntil and argsHash
+    PROPOSED --> ABANDONED: goal revised
+    APPROVED --> ABANDONED: goal revised
+    ABANDONED --> ABANDONED: decideWrite reject abandoned
+    APPROVED --> APPROVED: decideWrite reject expired, args_mismatch, or terminal
+    APPROVED --> IN_FLIGHT: decideWrite dispatch, host marks IN_FLIGHT before tool call
+    IN_FLIGHT --> CONFIRMED: lookupAvailable true, lookup found
+    IN_FLIGHT --> UNKNOWN: lookupAvailable true, lookup missing
+    IN_FLIGHT --> IN_FLIGHT: lookupAvailable false, wait_for_reconciliation no_lookup
+    UNKNOWN --> UNKNOWN: wait_for_reconciliation unknown
+    CONFIRMED --> CONFIRMED: same goalRevision apply_receipt, older goalRevision record_only
+```
+
+`decideWrite` returns the next action. It does not persist state or call the tool. The host marks `IN_FLIGHT` before dispatch.
+
 ## Failure walkthrough
 
 The demo below talks to a workbench that is already running. The model is the scripted model. The report service is the in-process fixture.
@@ -225,6 +247,29 @@ The runnable workbench compares two synthetic API versions. Adapting it to a rea
 `agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. The examples put that gate in front of a plain loop, mocked provider fixtures, and the framework-shaped tools below. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
 
 Start with [the plain loop](examples/plain-loop.ts). `approveOperation` checks whether a proposal is still eligible for approval. It leaves the operation in `PROPOSED`. After explicit approval, the host records `APPROVED` and `approvedUntil` for that operation. On resume, match the call ID and arguments, then use `decideWrite` directly. Requiring another approval check here would block both dispatch and receipt lookup.
+
+Run this from a repository checkout. The npm package is not published yet. The helpers stay in memory: they do not start DBOS and they do not survive a crash.
+
+```ts
+import { approveOperation, canonicalHash, decideWrite, type BoundOperation } from './src/index.js';
+
+const argsHash = canonicalHash({ title: 'Compatibility report' });
+const now = Date.parse('2026-12-26T00:00:00.000Z');
+const operation: BoundOperation = {
+  id: 'report:r1', revision: 1, argsHash, state: 'PROPOSED', approvedUntil: null,
+};
+
+const approval = approveOperation({ goalRevision: 1, expectedRevision: 1, operation });
+// approval is { ok: true }. Host records APPROVED, approvedUntil, and argsHash.
+operation.state = 'APPROVED';
+operation.approvedUntil = new Date(now + 5 * 60_000).toISOString();
+
+const decision = decideWrite({
+  goalRevision: 1, terminal: false, operation, argsHash, now, lookupAvailable: true,
+});
+// decision is { action: 'dispatch' }. Host marks IN_FLIGHT before calling the tool.
+console.log(approval, decision);
+```
 
 `npm run examples:smoke` runs every `examples/*.ts` file with `tsx`. It passes no API keys and fails if an example contacts the network. A row that names a framework is shaped like that API and does not import the real SDK.
 

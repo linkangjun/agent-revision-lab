@@ -82,6 +82,28 @@ npm ci && npm run demo
 
 [`docs/try`](docs/try/index.html) 里有两段录制。默认回放修改等待中的目标，旧提案作废，再批准新提案。第二段也可通过 [`?scenario=missing-receipt`](https://linkangjun.github.io/agent-revision-lab/try/?scenario=missing-receipt) 打开：批准后的写入在 Worker 停止后保持 `IN_FLIGHT`，恢复时查询回执，最终只有一次写入。Restart replay 会把当前场景从头重播。这些页面是带合成数据的离线录制：不启动 Postgres 或 DBOS，不调用模型，也不写入报告。真实的 `SIGKILL` 恢复回归在 [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts)。直接打开 [https://linkangjun.github.io/agent-revision-lab/try/](https://linkangjun.github.io/agent-revision-lab/try/)。更新两段录制时，先执行 `npx tsx scripts/capture-replay.mjs`，再运行 `npm run build:replay`。脚本自行启动临时 Postgres、本机回环 API 和 Worker，忽略 `ARL_E2E_URL`，无需提前启动演示。
 
+## 工作原理
+
+一次批准绑定一个目标版本，以及该写入参数的规范化哈希。`approveOperation` 只检查当前 `PROPOSED` 操作是否仍可批准；用户批准后，宿主程序记录 `APPROVED`、`approvedUntil` 和 `argsHash`。崩溃或响应丢失后，写入若停在 `IN_FLIGHT`，有查询接口就先查询该操作，没有则等待对账，回执缺失时也不会重发。
+
+```mermaid
+stateDiagram-v2
+    [*] --> PROPOSED
+    PROPOSED --> APPROVED: approveOperation 通过；宿主记录 APPROVED、approvedUntil 和 argsHash
+    PROPOSED --> ABANDONED: 修改目标
+    APPROVED --> ABANDONED: 修改目标
+    ABANDONED --> ABANDONED: decideWrite reject abandoned
+    APPROVED --> APPROVED: decideWrite reject expired、args_mismatch 或 terminal
+    APPROVED --> IN_FLIGHT: decideWrite dispatch；宿主在调用工具前标记 IN_FLIGHT
+    IN_FLIGHT --> CONFIRMED: lookupAvailable true；lookup 找到回执
+    IN_FLIGHT --> UNKNOWN: lookupAvailable true；lookup 未找到
+    IN_FLIGHT --> IN_FLIGHT: lookupAvailable false；wait_for_reconciliation no_lookup
+    UNKNOWN --> UNKNOWN: wait_for_reconciliation unknown
+    CONFIRMED --> CONFIRMED: 同一 goalRevision 则 apply_receipt；更早 goalRevision 则 record_only
+```
+
+`decideWrite` 只返回下一步动作，不落盘，也不调用工具。宿主在派发前把操作标成 `IN_FLIGHT`。
+
 ## 故障走查
 
 下面的脚本打向已经跑起来的本地工作台。模型是脚本模型，报告服务是进程内的演示夹具。
@@ -225,6 +247,29 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 `agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。下面的示例把同样的批准检查放在普通循环、模拟的供应商响应，以及几种框架形状的工具前面。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
 
 从[普通循环](examples/plain-loop.ts)开始。`approveOperation` 只检查提案是否仍可批准，操作仍处于 `PROPOSED`。用户明确批准后，宿主程序才为该操作记录 `APPROVED` 和有效期 `approvedUntil`。恢复时先核对调用 ID 和参数，再直接调用 `decideWrite`。如果此时再次要求通过批准检查，已批准的写入和进行中的回执查询都会被拦下。
+
+请在仓库检出目录运行。npm 包尚未发布。这些辅助函数只在内存里运行：不启动 DBOS，进程退出后也不保留状态。
+
+```ts
+import { approveOperation, canonicalHash, decideWrite, type BoundOperation } from './src/index.js';
+
+const argsHash = canonicalHash({ title: 'Compatibility report' });
+const now = Date.parse('2026-12-26T00:00:00.000Z');
+const operation: BoundOperation = {
+  id: 'report:r1', revision: 1, argsHash, state: 'PROPOSED', approvedUntil: null,
+};
+
+const approval = approveOperation({ goalRevision: 1, expectedRevision: 1, operation });
+// approval 为 { ok: true }。宿主随后记录 APPROVED、approvedUntil 和 argsHash。
+operation.state = 'APPROVED';
+operation.approvedUntil = new Date(now + 5 * 60_000).toISOString();
+
+const decision = decideWrite({
+  goalRevision: 1, terminal: false, operation, argsHash, now, lookupAvailable: true,
+});
+// decision 为 { action: 'dispatch' }。宿主在调用工具前把操作标成 IN_FLIGHT。
+console.log(approval, decision);
+```
 
 `npm run examples:smoke` 用 `tsx` 运行 `examples/*.ts` 里的每一个文件。子进程拿不到 API key；示例一旦访问网络，命令就会失败。表里点名某个框架时，文件只是模仿该 API 的形状，并没有导入真正的 SDK。
 
