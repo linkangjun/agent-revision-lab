@@ -14,9 +14,11 @@
 
 ## 本地运行
 
-一条命令启动带数据库的工作台，不需要模型 API Key：
+先克隆仓库，进入仓库目录后启动带数据库的工作台，不需要模型 API Key：
 
 ```sh
+git clone https://github.com/linkangjun/agent-revision-lab.git
+cd agent-revision-lab
 docker compose up --build
 ```
 
