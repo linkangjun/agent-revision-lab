@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { PolicyPlayground } from './PolicyPlayground';
 import { Workbench } from './Workbench';
 import {
   createReplay,
+  isRecordedReplayScenario,
+  playgroundNav,
   replayScenarioSearch,
   replayScenarios,
   resolveReplayScenario,
   type ReplayScenarioId,
+  type ReplayViewId,
 } from './replay';
 import { frames, missingReceiptFrames } from './replay-frames';
 
@@ -34,6 +38,19 @@ export function resetReplaySession() {
   session = undefined;
 }
 
+function ScenarioNav({ current }: { current: ReplayViewId }) {
+  const items = [
+    ...Object.values(replayScenarios).map(item => ({ id: item.id as ReplayViewId, title: item.title })),
+    playgroundNav,
+  ];
+  return <nav className="replay-scenarios" aria-label="Recorded scenarios">
+    {items.map(item => {
+      const href = replayScenarioSearch(item.id) || '.';
+      return <a key={item.id} href={href} aria-current={item.id === current ? 'page' : undefined}>{item.title}</a>;
+    })}
+  </nav>;
+}
+
 function GuideCopy({ scenario }: { scenario: ReplayScenarioId }) {
   if (scenario === 'missing-receipt') {
     return <>
@@ -57,8 +74,7 @@ function GuideCopy({ scenario }: { scenario: ReplayScenarioId }) {
   </>;
 }
 
-export function ReplayApp({ search = typeof window === 'undefined' ? '' : window.location.search }: { search?: string }) {
-  const scenario = resolveReplayScenario(search);
+function RecordedReplay({ scenario }: { scenario: ReplayScenarioId }) {
   const replay = sessionReplay(scenario);
   const [, setIndex] = useState(replay.index);
   const [generation, setGeneration] = useState(0);
@@ -79,12 +95,7 @@ export function ReplayApp({ search = typeof window === 'undefined' ? '' : window
   return <>
     <section className="replay-guide" aria-label="Recorded demo guide">
       <div>
-        <nav className="replay-scenarios" aria-label="Recorded scenarios">
-          {Object.values(replayScenarios).map(item => {
-            const href = replayScenarioSearch(item.id) || '.';
-            return <a key={item.id} href={href} aria-current={item.id === scenario ? 'page' : undefined}>{item.title}</a>;
-          })}
-        </nav>
+        <ScenarioNav current={scenario} />
         <GuideCopy scenario={scenario} />
       </div>
       <div className="replay-actions">
@@ -97,4 +108,27 @@ export function ReplayApp({ search = typeof window === 'undefined' ? '' : window
     </section>
     <Workbench key={scenario + generation} traceExport={false} />
   </>;
+}
+
+function PlaygroundPage() {
+  return <>
+    <section className="replay-guide" aria-label="Policy playground guide">
+      <div>
+        <ScenarioNav current="playground" />
+        <p className="replay-question">What do the real policy helpers return for these inputs?</p>
+        <p>This page calls <code>approveOperation</code> and <code>decideWrite</code> from <code>src/policy.ts</code> in the browser. It does not start Postgres or DBOS, call a model, or dispatch a write.</p>
+      </div>
+      <div className="replay-actions">
+        <a href="https://github.com/linkangjun/agent-revision-lab#quickstart">Run the workbench locally</a>
+        <a href="https://github.com/linkangjun/agent-revision-lab">View on GitHub</a>
+      </div>
+    </section>
+    <PolicyPlayground />
+  </>;
+}
+
+export function ReplayApp({ search = typeof window === 'undefined' ? '' : window.location.search }: { search?: string }) {
+  const scenario = resolveReplayScenario(search);
+  if (!isRecordedReplayScenario(scenario)) return <PlaygroundPage />;
+  return <RecordedReplay scenario={scenario} />;
 }

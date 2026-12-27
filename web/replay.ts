@@ -9,6 +9,12 @@ export type ReplayAction = 'start' | Command['kind'] | 'recover';
 export const replayScenarioIds = ['goal-revision', 'missing-receipt'] as const;
 export type ReplayScenarioId = typeof replayScenarioIds[number];
 export const defaultReplayScenario: ReplayScenarioId = 'goal-revision';
+export const playgroundScenarioId = 'playground' as const;
+export type ReplayViewId = ReplayScenarioId | typeof playgroundScenarioId;
+export const playgroundNav = {
+  id: playgroundScenarioId,
+  title: 'Policy playground',
+} as const;
 
 export const replayScenarios: Record<ReplayScenarioId, {
   id: ReplayScenarioId;
@@ -41,13 +47,19 @@ const actionHint: Record<ReplayAction, string> = {
   recover: 'Choose Continue recording to show the saved receipt lookup. The recording does not resend the write.',
 };
 
-export function resolveReplayScenario(search: string): ReplayScenarioId {
+export function resolveReplayScenario(search: string): ReplayViewId {
   const query = search.startsWith('?') ? search.slice(1) : search;
-  return new URLSearchParams(query).get('scenario') === 'missing-receipt' ? 'missing-receipt' : defaultReplayScenario;
+  const scenario = new URLSearchParams(query).get('scenario');
+  if (scenario === 'missing-receipt' || scenario === playgroundScenarioId) return scenario;
+  return defaultReplayScenario;
 }
 
-export function replayScenarioSearch(id: ReplayScenarioId): string {
-  return id === 'missing-receipt' ? '?scenario=missing-receipt' : '';
+export function replayScenarioSearch(id: ReplayViewId): string {
+  return id === 'missing-receipt' || id === playgroundScenarioId ? `?scenario=${id}` : '';
+}
+
+export function isRecordedReplayScenario(id: ReplayViewId): id is ReplayScenarioId {
+  return id === 'goal-revision' || id === 'missing-receipt';
 }
 
 export function createReplay(
