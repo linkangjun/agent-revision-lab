@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Examples
+
+- Gate a write in a LangChain.js-shaped `tool(fn, { name, description, schema })` / `ToolMessage` loop in `examples/langchain-tool.ts`. The file mimics that call shape and does not install `langchain` or `@langchain/core`. It is shape-compatible, not an official LangChain integration. It runs offline and does not call a live model. A write runs under the current goal revision. After the goal changes, the stale call is refused. Lookup replaces a resend. A fresh approval on the new revision is dispatched once, and a retry does not write again.
+
+This example keeps the ledger in memory. It does not start DBOS or Postgres, and it does not survive a crash.
+
 ## 0.1.0-alpha.6 — 2026-12-21
 
 This release targets the local, single-user workbench. See [upgrade instructions](docs/dbos-notes.md#upgrading-from-alpha5) and [validation](docs/validation.md).
