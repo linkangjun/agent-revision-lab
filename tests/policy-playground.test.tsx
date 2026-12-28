@@ -46,6 +46,17 @@ describe('policy playground navigation', () => {
 });
 
 describe('policy playground presets and controls', () => {
+  it.each([[1, 2], [2, 1]])('describes a confirmed receipt for goal %s and operation %s as a different revision', async (goal, operation) => {
+    const user = userEvent.setup();
+    await openPlayground();
+    await user.click(screen.getByRole('radio', { name: 'CONFIRMED' }));
+    await user.click(within(screen.getByRole('group', { name: 'goalRevision' })).getByRole('radio', { name: String(goal) }));
+    await user.click(within(screen.getByRole('group', { name: 'operation.revision' })).getByRole('radio', { name: String(operation) }));
+    expect(resultJson('decideWrite result')).toEqual({ action: 'record_only' });
+    expect(screen.getByText(/A confirmed receipt belongs to a different goal revision/)).toBeTruthy();
+    expect(screen.getByText(/The write may not be dispatched/)).toBeTruthy();
+  });
+
   it('matches src/policy.ts for every preset', async () => {
     const user = userEvent.setup();
     await openPlayground();

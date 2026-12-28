@@ -155,7 +155,7 @@ export function summarizePlayground(
     case 'record_only':
       return {
         mayDispatch: false,
-        summary: `${approvalText} A confirmed receipt belongs to an older goal revision. decideWrite records it and does not treat it as success for the current goal.`,
+        summary: `${approvalText} A confirmed receipt belongs to a different goal revision. decideWrite records it and does not treat it as success for the current goal.`,
       };
     case 'apply_receipt':
       return {
