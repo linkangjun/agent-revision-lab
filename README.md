@@ -14,7 +14,7 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 
 **[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid, or open the crash recording where a missing receipt is looked up instead of resent.
 
-[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [Recipes](docs/recipes.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -242,13 +242,13 @@ Model → validated tool call → revision-bound approval → persisted intent
 - [`src/durable.ts`](src/durable.ts) — DBOS execution. There is no second task queue
 - [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) — worker death and outbound HTTP write counts
 
-The runnable workbench compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md).
+The runnable workbench compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md). Practical write-tool recipes for email, refunds, tickets, and database upserts: [docs/recipes.md](docs/recipes.md).
 
 ## Use the decision helpers
 
 `agent-revision-lab` exports `approveOperation`, `decideWrite`, context projection, provider parsers, and a LangGraph-shaped node. The examples put that gate in front of a plain loop, mocked provider fixtures, and the framework-shaped tools below. The helpers are in memory. They do not start DBOS and they do not survive a crash. The durable path is still the Postgres worker in this repository.
 
-Start with [the plain loop](examples/plain-loop.ts). `approveOperation` checks whether a proposal is still eligible for approval. It leaves the operation in `PROPOSED`. After explicit approval, the host records `APPROVED` and `approvedUntil` for that operation. On resume, match the call ID and arguments, then use `decideWrite` directly. Requiring another approval check here would block both dispatch and receipt lookup.
+Start with [the plain loop](examples/plain-loop.ts). To put the same gate in front of a real side-effecting tool, see [docs/recipes.md](docs/recipes.md). `approveOperation` checks whether a proposal is still eligible for approval. It leaves the operation in `PROPOSED`. After explicit approval, the host records `APPROVED` and `approvedUntil` for that operation. On resume, match the call ID and arguments, then use `decideWrite` directly. Requiring another approval check here would block both dispatch and receipt lookup.
 
 Run this from a repository checkout. The npm package is not published yet. The helpers stay in memory: they do not start DBOS and they do not survive a crash.
 
@@ -289,6 +289,7 @@ The write-tool examples record `IN_FLIGHT` before calling the synthetic destinat
 | `anthropic-tool-use.ts` | Shaped like Anthropic Messages API `tool_use` / `tool_result` content blocks. Does not import `@anthropic-ai/sdk`. Does not call a live model | A scripted `tool_use` pauses, a goal change rejects the old approval, lookup replaces a resend, and the new revision's `tool_result` is returned once | `npx tsx examples/anthropic-tool-use.ts` |
 | `langchain-tool.ts` | Shaped like LangChain.js `tool(fn, { name, description, schema })` and `ToolMessage`. Does not import `langchain` or `@langchain/core`. Shape-compatible, not an official LangChain integration | A write runs under the current revision. After the goal changes, the stale call is refused. Lookup replaces a resend. A fresh approval on the new revision is dispatched once, and a retry does not write again | `npx tsx examples/langchain-tool.ts` |
 | `custom-read-tool.ts` | None. A local read tool | Validates a read schema, retries one synthetic transient failure within a deadline, and reuses the repository evidence fixture | `npx tsx examples/custom-read-tool.ts` |
+| `recipe-refund.ts` | None. A mocked payment refund | The provider commits, the caller times out, lookup recovers the original refund, and the send count stays 1 | `npx tsx examples/recipe-refund.ts` |
 
 Details: [examples/README.md](examples/README.md). The npm package is not published. The tag workflow publishes only after an `NPM_TOKEN` secret exists. See [docs/publishing.md](docs/publishing.md).
 

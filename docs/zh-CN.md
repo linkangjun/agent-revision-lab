@@ -2,7 +2,7 @@
 
 [完整中文 README](../README.zh-CN.md) · [English README](../README.md)
 
-英文常见问题见 [faq.md](faq.md)。
+英文常见问题见 [faq.md](faq.md)。写工具接入步骤见 [recipes.md](recipes.md)。
 
 [Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.6**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
 
@@ -97,3 +97,7 @@ alpha.1 到 alpha.2 的执行检查点合同有变化。请先用 alpha.1 完成
 ## 接入自定义只读工具
 
 参见[自定义工具指南](custom-tool.md)和[可运行示例](../examples/custom-read-tool.ts)。在仓库运行 `npx tsx examples/custom-read-tool.ts`，可验证严格参数校验与暂时读取错误重试，并查看总超时配置；示例复用合成证据，不连接网络、数据库或模型，也不会自动注册到工作台。写工具仍须先保存意图，通过原操作 ID 查询回执或人工对账；结果未知的写请求不能重发。
+
+## 写工具配方
+
+邮件通知、支付退款、创建工单、数据库 upsert 的失败模式、稳定操作键和对账读取见 [recipes.md](recipes.md)。退款配方的离线可运行示例是 [`examples/recipe-refund.ts`](../examples/recipe-refund.ts)：模拟支付端提交后退款超时，恢复时按原操作 ID 查询，不再次 POST。在仓库运行 `npx tsx examples/recipe-refund.ts`。这些辅助函数仍在内存中，不启动 DBOS，也不访问真实供应商。

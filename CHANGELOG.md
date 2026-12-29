@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Docs
+
+- Add [docs/recipes.md](docs/recipes.md) with write-tool recipes for email, payment refunds, GitHub issues, and database upserts. Each recipe names the lost-receipt failure, the stable operation key, the reconciliation read, and a snippet that uses the public helpers. Destinations stay mocked. The helpers remain in memory and do not claim that an arbitrary external write runs exactly once.
+
 ### Examples
 
 - Record `IN_FLIGHT` before invoking a synthetic write in the LangChain.js, Vercel AI SDK, MCP, OpenAI Agents SDK, LangGraph ToolNode, and Anthropic examples. Immediate retries now look up the original receipt without manually changing state. Regressions cover repeated calls and lost responses after commit. These markers are in memory, not crash-durable storage.
@@ -9,6 +13,8 @@
 - Gate a write in a LangChain.js-shaped `tool(fn, { name, description, schema })` / `ToolMessage` loop in `examples/langchain-tool.ts`. The file mimics that call shape and does not install `langchain` or `@langchain/core`. It is shape-compatible, not an official LangChain integration. It runs offline and does not call a live model. A write runs under the current goal revision. After the goal changes, the stale call is refused. Lookup replaces a resend. A fresh approval on the new revision is dispatched once, and a retry does not write again.
 
 This example keeps the ledger in memory. It does not start DBOS or Postgres, and it does not survive a crash.
+
+- Add `examples/recipe-refund.ts`: a mocked refund provider commits, the caller times out, and recovery looks up the original operation id without posting again. The example is offline, needs no API key, and is included in `npm run examples:smoke`.
 
 ## 0.1.0-alpha.6 — 2026-12-21
 

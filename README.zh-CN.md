@@ -14,7 +14,7 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 **[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效；也可以打开崩溃回放，看丢失的回执如何被查询而不是重发。
 
-[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
+[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [配方](docs/recipes.md) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -248,7 +248,7 @@ LangGraph 的中断、Temporal 的 Activity 幂等和 DBOS 的事务各自解决
 
 `agent-revision-lab` 导出 `approveOperation`、`decideWrite`、上下文投影、供应商响应解析，以及一个符合 LangGraph 节点形状的函数。下面的示例把同样的批准检查放在普通循环、模拟的供应商响应，以及几种框架形状的工具前面。这些辅助函数只在内存里运行。它们不启动 DBOS，进程退出后也不保留状态。持久路径仍然是本仓库里的 Postgres Worker。
 
-从[普通循环](examples/plain-loop.ts)开始。`approveOperation` 只检查提案是否仍可批准，操作仍处于 `PROPOSED`。用户明确批准后，宿主程序才为该操作记录 `APPROVED` 和有效期 `approvedUntil`。恢复时先核对调用 ID 和参数，再直接调用 `decideWrite`。如果此时再次要求通过批准检查，已批准的写入和进行中的回执查询都会被拦下。
+从[普通循环](examples/plain-loop.ts)开始。把同一套检查放到真实副作用工具前面，见 [docs/recipes.md](docs/recipes.md)。`approveOperation` 只检查提案是否仍可批准，操作仍处于 `PROPOSED`。用户明确批准后，宿主程序才为该操作记录 `APPROVED` 和有效期 `approvedUntil`。恢复时先核对调用 ID 和参数，再直接调用 `decideWrite`。如果此时再次要求通过批准检查，已批准的写入和进行中的回执查询都会被拦下。
 
 请在仓库检出目录运行。npm 包尚未发布。这些辅助函数只在内存里运行：不启动 DBOS，进程退出后也不保留状态。
 
@@ -289,6 +289,7 @@ console.log(approval, decision);
 | `anthropic-tool-use.ts` | 形状类似 Anthropic Messages API 的 `tool_use` / `tool_result` 内容块。不导入 `@anthropic-ai/sdk`，也不调用真实模型 | 脚本 `tool_use` 会暂停等待批准；目标变更拒绝旧批准；查询代替重发；在新版本上重新规划后，批准并只返回一次 `tool_result` | `npx tsx examples/anthropic-tool-use.ts` |
 | `langchain-tool.ts` | 形状类似 LangChain.js 的 `tool(fn, { name, description, schema })` 和 `ToolMessage`。不导入 `langchain` 或 `@langchain/core`。只是形状兼容，不是官方 LangChain 集成 | 写入在当前目标版本下执行。目标变更后，过期调用被拒绝。查询代替重发。新版本上的新批准只派发一次，重试不会再次写入 | `npx tsx examples/langchain-tool.ts` |
 | `custom-read-tool.ts` | 无。一个本地读工具 | 校验读参数，在截止时间内重试一次合成的暂时失败，并复用仓库里的证据夹具 | `npx tsx examples/custom-read-tool.ts` |
+| `recipe-refund.ts` | 无。模拟支付退款 | 支付端提交后调用方超时，查询找回原退款，发送次数保持为 1 | `npx tsx examples/recipe-refund.ts` |
 
 说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。
 
