@@ -250,6 +250,8 @@ class ToolNode {
       return { deferred: { action: 'lookup' }, messages: [toolSuccess(request, receipt)], interrupt: true };
     }
     if (decision.action === 'dispatch') {
+      // Record intent in this in-memory ledger before the effect can commit or throw.
+      operation.state = 'IN_FLIGHT';
       const receipt = await selected.invoke(input, { toolCallId: operation.id });
       return { deferred: null, messages: [toolSuccess(request, receipt)] };
     }
@@ -541,8 +543,11 @@ assert.equal(finalMessage.content, `Compatibility report confirmed (receipt ${re
 assert.equal(committed.size, 1);
 console.log(`revision 2 approved; tool.invoke ran once: ${receipt.reportId}`);
 
-// The graph step that carried the receipt was lost. The same tools node looks it up.
-replanned.state = 'IN_FLIGHT';
+const immediateRetry = await toolsNode.invoke({ ...state, messages: [replannedCall] });
+assert.equal(sends, 1, 'An immediate retry must not invoke the same write twice');
+assert.deepEqual(immediateRetry.deferred, { action: 'lookup' });
+
+// Discard the graph step that carried the receipt. The already-recorded intent is looked up.
 await assert.rejects(() => toolsNode.invoke({ ...state, messages: [unrelated] }), /call id/);
 const changed = { ...replannedCall, tool_calls: [{ ...call, args: { report: 'A different compatibility report.' } }] };
 await assert.rejects(() => toolsNode.invoke({ ...state, messages: [changed] }), /arguments/);
@@ -565,5 +570,33 @@ replanned.state = 'CONFIRMED';
 assert.equal(decideWrite({
   goalRevision: 3, terminal: false, operation: replanned, argsHash: replanned.argsHash, now, lookupAvailable: true,
 }).action, 'record_only');
+
+// Inject a lost response after commit, while retaining the in-memory operation ledger.
+const faultOperation: BoundOperation = { ...replanned, id: `${replanned.id}:lost`, state: 'APPROVED' };
+const faultMessage: AIMessage = {
+  ...replannedCall,
+  tool_calls: [{ ...call, id: faultOperation.id }],
+};
+const faultState: GraphState = { ...state, messages: [faultMessage], operation: faultOperation };
+const faultNode = new ToolNode([{
+  ...publishReport,
+  async invoke(input, config) {
+    assert.equal(faultOperation.state, 'IN_FLIGHT', 'The host must mark intent before tool.invoke');
+    await publishReport.invoke(input, config);
+    throw new Error('synthetic receipt lost after commit');
+  },
+}]);
+await assert.rejects(() => faultNode.invoke(faultState), /synthetic receipt lost after commit/);
+assert.equal(faultOperation.state, 'IN_FLIGHT', 'A failed receipt must not reopen approval');
+assert.equal(sends, 2);
+const faultReceipt = committed.get(faultOperation.id);
+if (!faultReceipt) throw new Error('expected the synthetic destination to have committed');
+const faultRecovery = await faultNode.invoke(faultState);
+assert.deepEqual(faultRecovery.deferred, { action: 'lookup' });
+assert.equal(sends, 2, 'Recovery after commit must not invoke the write again');
+const faultResult = faultRecovery.messages?.[0];
+if (faultResult?.type !== 'tool') throw new Error('expected a recovered tool result');
+assert.equal(parseReceipt(faultResult.content)?.reportId, faultReceipt.reportId);
+console.log('lost receipt after commit: retry looked up the same operation without another tool.invoke');
 
 console.log('langgraph tool node: stale plan deferred, re-plan on the current revision approved and sent once');

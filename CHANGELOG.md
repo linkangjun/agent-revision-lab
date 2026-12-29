@@ -4,6 +4,8 @@
 
 ### Examples
 
+- Record `IN_FLIGHT` before invoking a synthetic write in the LangChain.js, Vercel AI SDK, MCP, OpenAI Agents SDK, LangGraph ToolNode, and Anthropic examples. Immediate retries now look up the original receipt without manually changing state. Regressions cover repeated calls and lost responses after commit. These markers are in memory, not crash-durable storage.
+
 - Gate a write in a LangChain.js-shaped `tool(fn, { name, description, schema })` / `ToolMessage` loop in `examples/langchain-tool.ts`. The file mimics that call shape and does not install `langchain` or `@langchain/core`. It is shape-compatible, not an official LangChain integration. It runs offline and does not call a live model. A write runs under the current goal revision. After the goal changes, the stale call is refused. Lookup replaces a resend. A fresh approval on the new revision is dispatched once, and a retry does not write again.
 
 This example keeps the ledger in memory. It does not start DBOS or Postgres, and it does not survive a crash.

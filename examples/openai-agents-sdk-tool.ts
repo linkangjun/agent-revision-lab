@@ -160,6 +160,7 @@ const publishReport = tool<ReportInput, ReportReceipt>({
   async execute(_input, _runContext, details) {
     const callId = details?.toolCall?.callId;
     if (!callId) throw new Error('execute requires the function call id');
+    assert.equal(requireHeld(callId).operation.state, 'IN_FLIGHT', 'The host must mark intent before execute');
     sends += 1;
     const receipt: ReportReceipt = { ok: true, reportId: `rpt_${callId}` };
     // The destination committed. A lost run result does not remove this receipt.
@@ -320,6 +321,8 @@ async function run(current: Agent, input: string | RunState, evidence: Array<Rec
     if (decision?.status !== 'approved' || write.action !== 'dispatch') continue;
     const selected = current.tools.find(candidate => candidate.name === item.name);
     if (!selected) throw new Error(`Agent has no tool ${item.name}`);
+    // Record intent in this in-memory ledger before the effect can commit or throw.
+    row.operation.state = 'IN_FLIGHT';
     const receipt = await selected.execute(row.input, { goalRevision }, { toolCall: item.rawItem });
     finalOutput = await confirmedText(receipt);
   }
@@ -371,9 +374,12 @@ if (!firstReceipt) throw new Error('expected a committed receipt');
 assert.equal(sent.finalOutput, `Compatibility report confirmed (receipt ${firstReceipt.reportId}).`);
 console.log(`revision 1 approved; execute ran once: ${firstReceipt.reportId}`);
 
-// The response never came back. The intent stays in flight. The goal then changes,
+const immediateRetry = await run(agent, first.state);
+assert.equal(sends, 1, 'An immediate retry must not execute the same write twice');
+assert.equal(immediateRetry.finalOutput, null, 'An immediate retry recovers the recorded intent');
+
+// Discard the returned result. The intent is already in flight when the goal changes,
 // before anyone approves this call again.
-old.operation.state = 'IN_FLIGHT';
 goalRevision = 2;
 const stale = review(first.state, interruption, old.operation, 1);
 assert.deepEqual(stale, { ok: false, reason: 'stale_revision' });
@@ -430,5 +436,31 @@ assert.notEqual(secondReceipt.reportId, firstReceipt.reportId);
 assert.equal(committed.size, 2);
 assert.equal(committed.get(old.operation.id)?.reportId, firstReceipt.reportId);
 console.log(`revision 2 approved; execute ran once: ${secondReceipt.reportId}`);
+
+// Inject a lost response after the synthetic destination committed. A retry must only look up.
+goalRevision = 3;
+const lostReceiptAgent = new Agent({
+  name: agent.name,
+  instructions: agent.instructions,
+  tools: [{
+    ...publishReport,
+    async execute(input, context, details) {
+      await publishReport.execute(input, context, details);
+      throw new Error('synthetic receipt lost after commit');
+    },
+  }],
+});
+const faulted = await run(lostReceiptAgent, 'Publish a cited compatibility report including pagination.', [usersEvidence, ordersEvidence]);
+const faultInterruption = faulted.interruptions[0];
+if (!faultInterruption) throw new Error('expected an approval interruption for the fault case');
+const faultOperation = requireHeld(faultInterruption.rawItem.callId).operation;
+assert.deepEqual(review(faulted.state, faultInterruption, faultOperation, 3), { ok: true });
+await assert.rejects(() => run(lostReceiptAgent, faulted.state), /synthetic receipt lost after commit/);
+assert.equal(faultOperation.state, 'IN_FLIGHT', 'A failed receipt must not reopen approval');
+assert.equal(sends, 3);
+assert.ok(committed.has(faultOperation.id));
+await run(lostReceiptAgent, faulted.state);
+assert.equal(sends, 3, 'Recovery after commit must not execute again');
+console.log('lost receipt after commit: retry looked up the same operation without another execute');
 
 console.log('openai agents sdk tool: scripted proposal, stale approval rejected, in-flight write looked up, new revision approved and sent once');
