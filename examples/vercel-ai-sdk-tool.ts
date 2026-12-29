@@ -40,6 +40,7 @@ const now = Date.parse('2026-11-27T00:00:00.000Z');
 const until = new Date(now + 5 * 60_000).toISOString();
 let goalRevision = 1;
 let sends = 0;
+let dropNextReceipt = false;
 const committed = new Map<string, ReportReceipt>();
 
 const publishReport = tool<ReportInput, ReportReceipt>({
@@ -55,6 +56,10 @@ const publishReport = tool<ReportInput, ReportReceipt>({
     const receipt: ReportReceipt = { ok: true, reportId: `rpt_${toolCallId}` };
     // The destination committed. A lost HTTP response does not remove this receipt.
     committed.set(toolCallId, receipt);
+    if (dropNextReceipt) {
+      dropNextReceipt = false;
+      throw new Error('synthetic lost receipt after commit');
+    }
     return receipt;
   },
 });
@@ -148,6 +153,8 @@ async function gatedExecute(operation: BoundOperation, input: ReportInput): Prom
     lookupAvailable: true,
   });
   if (decision.action === 'dispatch') {
+    // Record intent before the side effect; keep it in flight if the response is lost.
+    operation.state = 'IN_FLIGHT';
     const receipt = await tools.publish_report.execute(input, { toolCallId: operation.id });
     return { action: 'dispatch', receipt };
   }
@@ -177,11 +184,15 @@ assert.equal(sends, 0, 'A proposal is not a send');
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), { ok: true });
 old.operation.state = 'APPROVED';
 old.operation.approvedUntil = until;
-const sent = await gatedExecute(old.operation, old.input);
+const pendingDispatch = gatedExecute(old.operation, old.input);
+assert.equal(old.operation.state, 'IN_FLIGHT', 'Record intent before the first await returns');
+const immediateRetry = await gatedExecute(old.operation, old.input);
+const sent = await pendingDispatch;
+assert.equal(immediateRetry.action, 'lookup', 'An immediate retry must look up the existing write');
 assert.equal(sent.action, 'dispatch');
 assert.equal(sends, 1);
 // The response never came back. The intent stays in flight. The goal then changes.
-old.operation.state = 'IN_FLIGHT';
+assert.equal(old.operation.state, 'IN_FLIGHT', 'Dispatch must record intent before returning');
 goalRevision = 2;
 
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), {
@@ -219,5 +230,24 @@ const published = await gatedExecute(next.operation, next.input);
 assert.equal(published.action, 'dispatch');
 assert.equal(sends, 2, 'The new revision is a separate write');
 assert.equal(committed.get(old.operation.id)?.reportId, lookedUp.receipt.reportId);
+
+
+// Inject a committed write whose response rejects before the caller regains control.
+const faultOperation: BoundOperation = {
+  ...next.operation, id: 'fault:r2', state: 'PROPOSED', approvedUntil: null,
+};
+assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 2, operation: faultOperation }), { ok: true });
+faultOperation.state = 'APPROVED';
+faultOperation.approvedUntil = until;
+dropNextReceipt = true;
+await assert.rejects(() => gatedExecute(faultOperation, next.input), /synthetic lost receipt/);
+assert.equal(faultOperation.state, 'IN_FLIGHT');
+assert.equal(sends, 3);
+const faultLookup = await gatedExecute(faultOperation, next.input);
+assert.equal(faultLookup.action, 'lookup');
+assert.equal(sends, 3, 'A rejected response must not cause a second send');
+if (faultLookup.action !== 'lookup') throw new Error('expected lookup after the injected failure');
+assert.equal(faultLookup.receipt.reportId, committed.get(faultOperation.id)?.reportId);
+console.log('injected lost receipt: one additional send, original receipt recovered');
 
 console.log('vercel ai sdk tool: scripted proposal, stale approval rejected, in-flight write looked up, new revision approved and sent once');

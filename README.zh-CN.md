@@ -273,6 +273,8 @@ const decision = decideWrite({
 console.log(approval, decision);
 ```
 
+写工具示例会在调用合成目的端之前记录 `IN_FLIGHT`，使用同一内存操作对象重试时查询回执，不再次发送。这不能跨进程退出保留状态；真实宿主须在派发前持久化意图。
+
 `npm run examples:smoke` 用 `tsx` 运行 `examples/*.ts` 里的每一个文件。子进程拿不到 API key；示例一旦访问网络，命令就会失败。表里点名某个框架时，文件只是模仿该 API 的形状，并没有导入真正的 SDK。
 
 | 示例 | 模仿的框架形状 | 演示的内容 | 运行 |

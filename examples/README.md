@@ -4,6 +4,8 @@ These programs import the public helpers and run with `tsx`. They keep the revis
 
 `npm run examples:smoke` runs every `examples/*.ts` file. It uses `tsx`, removes API keys and proxy variables from the child environment, and fails if an example throws, exits non-zero, or opens a network connection. No example calls a live model.
 
+The six write-tool examples mark the operation `IN_FLIGHT` before calling the synthetic destination. They check that an immediate retry looks up the receipt instead of sending again, including lost-response scenarios. This state belongs to the same in-memory operation object; it does not coordinate separate processes or survive a crash. A real host must durably record intent before dispatch.
+
 A row that names a framework is shaped like that API. Those files do not import the real SDK.
 
 | Example | Framework shape it mimics | What it demonstrates | Run |

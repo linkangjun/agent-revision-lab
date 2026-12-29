@@ -176,7 +176,8 @@ function unansweredToolUse(messages: readonly MessageParam[]): ToolUseBlock {
 }
 
 /** In-memory stand-in for the destination write. This example does not open a socket. */
-async function publishReport(callId: string): Promise<ReportReceipt> {
+async function publishReport(callId: string, operation: BoundOperation): Promise<ReportReceipt> {
+  assert.equal(operation.state, 'IN_FLIGHT', 'Record the intent before calling the destination');
   sends += 1;
   const receipt: ReportReceipt = { ok: true, reportId: `rpt_${callId}` };
   // The destination committed. A lost tool_result does not remove this receipt.
@@ -232,7 +233,9 @@ async function applyToolUse(
     return { action: 'lookup', receipt, result: appendToolResult(messages, block, receipt) };
   }
   if (decision.action === 'dispatch') {
-    const receipt = await publishReport(operation.id);
+    // This in-memory marker must be recorded before invoking the destination.
+    operation.state = 'IN_FLIGHT';
+    const receipt = await publishReport(operation.id, operation);
     return { action: 'dispatch', receipt, result: appendToolResult(messages, block, receipt) };
   }
   throw new Error(`tool_use was not run: ${decision.action}`);
@@ -389,8 +392,14 @@ first.operation.state = 'APPROVED';
 first.operation.approvedUntil = until;
 const sent = await applyToolUse(messages, first.operation, first.input);
 assert.equal(sent.action, 'dispatch');
-assert.equal(sends, 1);
+const lostResponseMessages = messages.slice(0, 2);
+const immediateRetry = await applyToolUse(lostResponseMessages, first.operation, first.input);
+assert.equal(immediateRetry.action, 'lookup', 'A retry without the tool_result must look up the original write');
+assert.equal(sends, 1, 'A missing tool_result must not cause another write');
 if (sent.action !== 'dispatch') throw new Error('expected dispatch');
+if (immediateRetry.action !== 'lookup') throw new Error('expected lookup');
+assert.equal(immediateRetry.receipt.reportId, sent.receipt.reportId);
+assert.equal(toolResults(lostResponseMessages, first.operation.id).length, 1);
 assert.equal(sent.result.type, 'tool_result');
 assert.equal(sent.result.tool_use_id, proposed.id);
 assert.equal(sent.result.is_error, undefined);
@@ -409,7 +418,6 @@ console.log(`revision 1 approved; the write ran once: ${sent.receipt.reportId}`)
 loseToolResult(messages, first.operation.id);
 assert.equal(toolResults(messages, first.operation.id).length, 0);
 assert.equal(messages.at(-1)?.role, 'assistant');
-first.operation.state = 'IN_FLIGHT';
 goalRevision = 2;
 
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: first.operation }), {

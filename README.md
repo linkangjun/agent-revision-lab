@@ -273,6 +273,8 @@ const decision = decideWrite({
 console.log(approval, decision);
 ```
 
+The write-tool examples record `IN_FLIGHT` before calling the synthetic destination, so a retry using the same in-memory operation looks up the receipt instead of sending again. This does not survive process loss; a real host must persist intent before dispatch.
+
 `npm run examples:smoke` runs every `examples/*.ts` file with `tsx`. It passes no API keys and fails if an example contacts the network. A row that names a framework is shaped like that API and does not import the real SDK.
 
 | Example | Framework shape it mimics | What it demonstrates | Run |

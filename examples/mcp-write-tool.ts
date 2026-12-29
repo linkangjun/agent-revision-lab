@@ -143,7 +143,8 @@ function responseFor(id: string, receipt: ReportReceipt): ToolsCallResponse {
 }
 
 /** In-memory stand-in for the destination write. This example does not open a socket. */
-async function commitReport(callId: string): Promise<ReportReceipt> {
+async function commitReport(callId: string, operation: BoundOperation): Promise<ReportReceipt> {
+  assert.equal(operation.state, 'IN_FLIGHT', 'Record the intent before calling the destination');
   sends += 1;
   const receipt: ReportReceipt = { ok: true, reportId: `rpt_${callId}` };
   // The destination committed. A lost tools/call result does not remove this receipt.
@@ -172,7 +173,9 @@ async function handleToolsCall(request: ToolsCallRequest, operation: BoundOperat
     lookupAvailable: true,
   });
   if (decision.action === 'dispatch') {
-    const receipt = await commitReport(operation.id);
+    // This in-memory marker must be recorded before invoking the destination.
+    operation.state = 'IN_FLIGHT';
+    const receipt = await commitReport(operation.id, operation);
     return { action: 'dispatch', receipt, response: responseFor(request.id, receipt) };
   }
   if (decision.action === 'lookup') {
@@ -226,12 +229,15 @@ await assert.rejects(() => handleToolsCall(unrelated, old.operation), /request i
 assert.equal(sends, 0, 'A different call cannot use this approval, even with identical arguments');
 const sent = await handleToolsCall(old.request, old.operation);
 assert.equal(sent.action, 'dispatch');
-assert.equal(sends, 1);
+const immediateRetry = await handleToolsCall(old.request, old.operation);
+assert.equal(immediateRetry.action, 'lookup', 'An immediate retry must look up the original write');
+assert.equal(sends, 1, 'An immediate retry must not send again');
 if (sent.action !== 'dispatch') throw new Error('expected dispatch');
+if (immediateRetry.action !== 'lookup') throw new Error('expected lookup');
+assert.equal(immediateRetry.receipt.reportId, sent.receipt.reportId);
 assert.equal(sent.response.id, old.request.id);
 assert.equal(JSON.parse(sent.response.result.content[0]?.text ?? '').reportId, sent.receipt.reportId);
 // The tools/call result never came back. The intent stays in flight. The goal then changes.
-old.operation.state = 'IN_FLIGHT';
 goalRevision = 2;
 
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), {

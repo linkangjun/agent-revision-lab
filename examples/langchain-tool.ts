@@ -89,6 +89,7 @@ const now = Date.parse('2026-11-27T00:00:00.000Z');
 const until = new Date(now + 5 * 60_000).toISOString();
 let goalRevision = 1;
 let sends = 0;
+let dropNextReceipt = false;
 const committed = new Map<string, ReportReceipt>();
 
 const reportSchema: Record<string, unknown> = {
@@ -105,6 +106,10 @@ const publishReport = tool<ReportInput, ReportReceipt>(async (_input, config) =>
   const receipt: ReportReceipt = { ok: true, reportId: `rpt_${toolCallId}` };
   // The destination committed. A lost ToolMessage does not remove this receipt.
   committed.set(toolCallId, receipt);
+  if (dropNextReceipt) {
+    dropNextReceipt = false;
+    throw new Error('synthetic lost receipt after commit');
+  }
   return receipt;
 }, {
   name: 'publish_report',
@@ -254,6 +259,8 @@ async function gatedInvoke(message: AIMessage, operation: BoundOperation): Promi
     lookupAvailable: true,
   });
   if (decision.action === 'dispatch') {
+    // Record intent before the side effect; keep it in flight if the response is lost.
+    operation.state = 'IN_FLIGHT';
     const receipt = await publishReport.invoke(input, { toolCallId: operation.id });
     return { action: 'dispatch', receipt, message: toolSuccess(request, receipt) };
   }
@@ -306,7 +313,11 @@ const unrelated: AIMessage = {
 };
 await assert.rejects(() => gatedInvoke(unrelated, old.operation), /call id/);
 assert.equal(sends, 0, 'Identical arguments do not authorize a different call');
-const sent = await gatedInvoke(old.message, old.operation);
+const pendingDispatch = gatedInvoke(old.message, old.operation);
+assert.equal(old.operation.state, 'IN_FLIGHT', 'Record intent before the first await returns');
+const immediateRetry = await gatedInvoke(old.message, old.operation);
+const sent = await pendingDispatch;
+assert.equal(immediateRetry.action, 'lookup', 'An immediate retry must look up the existing write');
 assert.equal(sent.action, 'dispatch');
 assert.equal(sends, 1);
 if (sent.action !== 'dispatch') throw new Error('expected dispatch');
@@ -318,7 +329,7 @@ assert.equal(parseReceipt(sent.message.content)?.reportId, sent.receipt.reportId
 console.log(`revision 1 approved; tool.invoke ran once: ${sent.receipt.reportId}`);
 
 // The ToolMessage never came back. The intent stays in flight. The goal then changes.
-old.operation.state = 'IN_FLIGHT';
+assert.equal(old.operation.state, 'IN_FLIGHT', 'Dispatch must record intent before returning');
 goalRevision = 2;
 
 assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 1, operation: old.operation }), {
@@ -385,8 +396,7 @@ assert.equal(committed.size, 2);
 assert.equal(committed.get(old.operation.id)?.reportId, sent.receipt.reportId);
 console.log(`revision 2 approved; tool.invoke ran once: ${published.receipt.reportId}`);
 
-// Retrying the same approved call after the receipt is recorded must not send again.
-next.operation.state = 'IN_FLIGHT';
+// The destination receipt exists, but the host has not confirmed it yet. Retry without changing state.
 const retried = await gatedInvoke(next.message, next.operation);
 assert.equal(retried.action, 'lookup');
 assert.equal(sends, 2, 'Retrying the current write looks it up and does not send again');
@@ -398,5 +408,28 @@ assert.equal(decideWrite({
   goalRevision, terminal: false, operation: next.operation, argsHash: next.operation.argsHash, now, lookupAvailable: true,
 }).action, 'apply_receipt');
 console.log(`retry returned the same receipt ${published.receipt.reportId}; send count stayed 2`);
+
+
+// Inject a committed write whose response rejects before the caller regains control.
+const faultOperation: BoundOperation = {
+  ...next.operation, id: 'fault:r2', state: 'PROPOSED', approvedUntil: null,
+};
+assert.deepEqual(approveOperation({ goalRevision, expectedRevision: 2, operation: faultOperation }), { ok: true });
+faultOperation.state = 'APPROVED';
+faultOperation.approvedUntil = until;
+dropNextReceipt = true;
+const faultMessage: AIMessage = {
+  ...next.message,
+  tool_calls: next.message.tool_calls.map(call => ({ ...call, id: faultOperation.id })),
+};
+await assert.rejects(() => gatedInvoke(faultMessage, faultOperation), /synthetic lost receipt/);
+assert.equal(faultOperation.state, 'IN_FLIGHT');
+assert.equal(sends, 3);
+const faultLookup = await gatedInvoke(faultMessage, faultOperation);
+assert.equal(faultLookup.action, 'lookup');
+assert.equal(sends, 3, 'A rejected response must not cause a second send');
+if (faultLookup.action !== 'lookup') throw new Error('expected lookup after the injected failure');
+assert.equal(faultLookup.receipt.reportId, committed.get(faultOperation.id)?.reportId);
+console.log('injected lost receipt: one additional send, original receipt recovered');
 
 console.log('langchain tool: scripted proposal, stale call refused, in-flight write looked up, new revision approved and sent once');
