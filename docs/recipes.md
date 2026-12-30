@@ -145,7 +145,7 @@ else operation.state = 'CONFIRMED';
 
 **Stable key.** Use a unique business key that is stored with the row, for example `order:${orderId}:r${revision}` as the primary key or as a unique `operation_id` column. Bind the approval to `canonicalHash` of the row payload. The upsert is `INSERT ... ON CONFLICT (operation_id) DO NOTHING` or `DO UPDATE` with that same key. The key is assigned by the host before dispatch and reused on recovery.
 
-**Reconciliation read.** `SELECT` the row by that unique key. A matching row confirms the write. A missing row means the insert is not visible yet, or it did not land. Keep the operation unresolved until that read succeeds or a person checks the table. `retryRead` may wrap the `SELECT`. It must not wrap the upsert.
+**Reconciliation read.** `SELECT` the row by that unique key. Confirm only when the returned approved payload matches `operation.argsHash`; finding the key alone is insufficient. `ON CONFLICT DO NOTHING` may have kept a different payload already stored under that key. A mismatch becomes `UNKNOWN` and waits for manual reconciliation without overwriting the row. Select and validate the approved fields before hashing; omit database-generated fields such as timestamps. A missing row means the insert is not visible yet, or it did not land. Keep the operation unresolved until that read succeeds or a person checks the table. `retryRead` may wrap the `SELECT`. It must not wrap the upsert.
 
 ```ts
 import { approveOperation, canonicalHash, decideWrite, retryRead, type BoundOperation } from './src/index.js';
@@ -172,7 +172,7 @@ if (decideWrite({ goalRevision: 1, terminal: false, operation, argsHash, now, lo
   throw new Error('lost upsert receipt must be looked up');
 }
 const row = await retryRead(async () => rows.get(operation.id) ?? null, { baseDelayMs: 0, maxDelayMs: 0 });
-if (!row) operation.state = 'UNKNOWN';
+if (!row || canonicalHash(row) !== operation.argsHash) operation.state = 'UNKNOWN';
 else operation.state = 'CONFIRMED';
 ```
 
