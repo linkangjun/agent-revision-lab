@@ -4,6 +4,8 @@
 
 ### Docs
 
+- Confirm a database recipe receipt only when its payload matches the approved arguments. An existing row with conflicting content stays unresolved for manual reconciliation; it is not overwritten or resent.
+
 - Add [docs/recipes.md](docs/recipes.md) with write-tool recipes for email, payment refunds, GitHub issues, and database upserts. Each recipe names the lost-receipt failure, the stable operation key, the reconciliation read, and a snippet that uses the public helpers. Destinations stay mocked. The helpers remain in memory and do not claim that an arbitrary external write runs exactly once.
 
 ### Examples
