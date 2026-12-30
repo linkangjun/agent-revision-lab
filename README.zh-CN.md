@@ -289,7 +289,9 @@ console.log(approval, decision);
 | `anthropic-tool-use.ts` | 形状类似 Anthropic Messages API 的 `tool_use` / `tool_result` 内容块。不导入 `@anthropic-ai/sdk`，也不调用真实模型 | 脚本 `tool_use` 会暂停等待批准；目标变更拒绝旧批准；查询代替重发；在新版本上重新规划后，批准并只返回一次 `tool_result` | `npx tsx examples/anthropic-tool-use.ts` |
 | `langchain-tool.ts` | 形状类似 LangChain.js 的 `tool(fn, { name, description, schema })` 和 `ToolMessage`。不导入 `langchain` 或 `@langchain/core`。只是形状兼容，不是官方 LangChain 集成 | 写入在当前目标版本下执行。目标变更后，过期调用被拒绝。查询代替重发。新版本上的新批准只派发一次，重试不会再次写入 | `npx tsx examples/langchain-tool.ts` |
 | `custom-read-tool.ts` | 无。一个本地读工具 | 校验读参数，在截止时间内重试一次合成的暂时失败，并复用仓库里的证据夹具 | `npx tsx examples/custom-read-tool.ts` |
+| `recipe-email.ts` | 无。模拟邮件供应商 | 供应商接受邮件后调用方超时，查询找回原邮件，发送次数保持为 1 | `npx tsx examples/recipe-email.ts` |
 | `recipe-refund.ts` | 无。模拟支付退款 | 支付端提交后调用方超时，查询找回原退款，发送次数保持为 1 | `npx tsx examples/recipe-refund.ts` |
+| `recipe-ticket.ts` | 形状类似 Linear 或 Jira 创建工单。不导入 Linear 或 Jira SDK | 工单创建后调用方超时，按操作 ID 查询找回原工单，创建次数保持为 1 | `npx tsx examples/recipe-ticket.ts` |
 
 说明见 [examples/README.md](examples/README.md)。npm 包尚未发布。打 tag 触发的工作流只有在仓库里配置了 `NPM_TOKEN` 之后才会发布。见 [docs/publishing.md](docs/publishing.md)。
 

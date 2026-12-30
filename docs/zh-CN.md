@@ -100,4 +100,4 @@ alpha.1 到 alpha.2 的执行检查点合同有变化。请先用 alpha.1 完成
 
 ## 写工具配方
 
-邮件通知、支付退款、创建工单、数据库 upsert 的失败模式、稳定操作键和对账读取见 [recipes.md](recipes.md)。退款配方的离线可运行示例是 [`examples/recipe-refund.ts`](../examples/recipe-refund.ts)：模拟支付端提交后退款超时，恢复时按原操作 ID 查询，不再次 POST。在仓库运行 `npx tsx examples/recipe-refund.ts`。这些辅助函数仍在内存中，不启动 DBOS，也不访问真实供应商。
+邮件通知、支付退款、创建工单、数据库 upsert 的失败模式、稳定操作键和对账读取见 [recipes.md](recipes.md)。邮件、退款和工单配方的离线可运行示例是 [`examples/recipe-email.ts`](../examples/recipe-email.ts)、[`examples/recipe-refund.ts`](../examples/recipe-refund.ts) 和 [`examples/recipe-ticket.ts`](../examples/recipe-ticket.ts)：模拟目的端提交后调用方超时，恢复时按原操作 ID 查询，不再次发送或创建。在仓库运行 `npx tsx examples/recipe-email.ts`、`npx tsx examples/recipe-refund.ts` 或 `npx tsx examples/recipe-ticket.ts`。这些辅助函数仍在内存中，不启动 DBOS，也不访问真实供应商。
