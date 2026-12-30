@@ -6,7 +6,7 @@ The snippets import from a repository checkout. The npm package is not published
 
 These helpers stay in memory. They do not start DBOS and they do not survive a crash. A real host must persist the operation, including `IN_FLIGHT`, before the destination is called. The durable path is the Postgres worker in this repository. An unknown write is looked up or held for reconciliation. It is not sent again. That is not a claim that an arbitrary external write runs exactly once.
 
-Start from a checkout with dependencies installed. The refund recipe is also a runnable program: [`examples/recipe-refund.ts`](../examples/recipe-refund.ts). `npm run examples:smoke` runs it with the other offline examples.
+Start from a checkout with dependencies installed. Three recipes are also runnable programs: [`examples/recipe-email.ts`](../examples/recipe-email.ts), [`examples/recipe-refund.ts`](../examples/recipe-refund.ts), and [`examples/recipe-ticket.ts`](../examples/recipe-ticket.ts). `npm run examples:smoke` runs them with the other offline examples. `npm run examples:recipe-email`, `npm run examples:recipe-refund`, and `npm run examples:recipe-ticket` run one recipe at a time.
 
 ## Shared gate
 
@@ -30,7 +30,7 @@ A confirmed receipt from an older goal revision is `record_only`. It stays on th
 
 **Stable key.** Persist one operation id before dispatch, for example `email:${runId}:r${revision}:${callId}`. Reuse that id on every retry. Bind the approval to `canonicalHash({ to, subject, body })`. If the provider accepts an idempotency header, send the operation id there. Also store the id in a header or `Message-ID` the provider will echo, so lookup does not depend on subject text.
 
-**Reconciliation read.** GET the provider's message by that idempotency key or `Message-ID`. If the provider has no lookup, set `lookupAvailable: false` and wait. Check the sent folder or the provider dashboard, then record the outcome. A timeout is not evidence that the message was not sent.
+**Reconciliation read.** GET the provider's message by that idempotency key or `Message-ID`. If the provider has no lookup, set `lookupAvailable: false` and wait. Check the sent folder or the provider dashboard, then record the outcome. A timeout is not evidence that the message was not sent. Run the full offline program with `npx tsx examples/recipe-email.ts` or `npm run examples:recipe-email`.
 
 ```ts
 import { approveOperation, canonicalHash, decideWrite, type BoundOperation } from './src/index.js';
@@ -67,7 +67,7 @@ else operation.state = 'CONFIRMED';
 
 **Stable key.** Persist `refund:${paymentId}:r${revision}:${callId}` before dispatch. Send that value as the provider idempotency key. Bind the approval to `canonicalHash({ paymentId, amountCents, reason })`. Do not mint a new key because the previous attempt timed out. A later, separate refund of the same payment is a new operation id and a new approval.
 
-**Reconciliation read.** GET the refund by the idempotency key, or list refunds for `paymentId` and match the stored operation id in metadata. If the provider cannot be queried, wait for reconciliation against the payment ledger. Run the full offline program with `npx tsx examples/recipe-refund.ts`.
+**Reconciliation read.** GET the refund by the idempotency key, or list refunds for `paymentId` and match the stored operation id in metadata. If the provider cannot be queried, wait for reconciliation against the payment ledger. Run the full offline program with `npx tsx examples/recipe-refund.ts` or `npm run examples:recipe-refund`.
 
 ```ts
 import { approveOperation, canonicalHash, decideWrite, type BoundOperation } from './src/index.js';
@@ -107,7 +107,7 @@ operation.state = 'CONFIRMED';
 
 **Stable key.** Persist `issue:${owner}/${repo}:r${revision}:${callId}` before dispatch. Put a unique marker derived from that id in the issue body or in a dedicated label, for example `arl-op-issue-acme-lab-r1-call-4`. Bind the approval to `canonicalHash({ owner, repo, title, body })`. Search uses the marker, not the title: two issues can share a title.
 
-**Reconciliation read.** Search issues in that repository for the unique marker or label. GitHub search is eventually consistent, so a miss is not proof the issue was not created. Search again, or wait and inspect the repository, before recording `not_applied`. Do not POST again because the first search returned empty. The same pattern applies to other ticket systems that can store an external id and later query by that id.
+**Reconciliation read.** Search issues in that repository for the unique marker or label. GitHub search is eventually consistent, so a miss is not proof the issue was not created. Search again, or wait and inspect the repository, before recording `not_applied`. Do not POST again because the first search returned empty. The same pattern applies to Linear, Jira, and other ticket systems that can store an external id and later query by that id. Run the full offline Linear/Jira-shaped program with `npx tsx examples/recipe-ticket.ts` or `npm run examples:recipe-ticket`.
 
 ```ts
 import { approveOperation, canonicalHash, decideWrite, type BoundOperation } from './src/index.js';

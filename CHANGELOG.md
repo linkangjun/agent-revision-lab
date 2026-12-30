@@ -18,6 +18,8 @@ This example keeps the ledger in memory. It does not start DBOS or Postgres, and
 
 - Add `examples/recipe-refund.ts`: a mocked refund provider commits, the caller times out, and recovery looks up the original operation id without posting again. The example is offline, needs no API key, and is included in `npm run examples:smoke`.
 
+- Add `examples/recipe-email.ts` and `examples/recipe-ticket.ts`: mocked mail and Linear/Jira-shaped ticket destinations commit, the caller times out, and recovery looks up the original operation id without sending or creating again. Both examples are offline, need no API key, and are included in `npm run examples:smoke`. `npm run examples:recipe-email`, `npm run examples:recipe-refund`, and `npm run examples:recipe-ticket` run one recipe at a time.
+
 ## 0.1.0-alpha.6 — 2026-12-21
 
 This release targets the local, single-user workbench. See [upgrade instructions](docs/dbos-notes.md#upgrading-from-alpha5) and [validation](docs/validation.md).
