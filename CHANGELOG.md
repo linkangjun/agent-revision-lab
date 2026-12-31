@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- Update the `ws` development dependency resolved through `jsdom` to 8.23.4 so `npm audit --audit-level=high` no longer reports GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, and GHSA-25qv-j4h4-x525.
+
 ### Docs
 
 - Confirm a database recipe receipt only when its payload matches the approved arguments. An existing row with conflicting content stays unresolved for manual reconciliation; it is not overwritten or resent.
@@ -9,6 +13,10 @@
 - Add [docs/recipes.md](docs/recipes.md) with write-tool recipes for email, payment refunds, GitHub issues, and database upserts. Each recipe names the lost-receipt failure, the stable operation key, the reconciliation read, and a snippet that uses the public helpers. Destinations stay mocked. The helpers remain in memory and do not claim that an arbitrary external write runs exactly once.
 
 ### Examples
+
+- Gate a write in a Mastra-shaped `createTool({ id, description, inputSchema, execute })` loop in `examples/mastra-tool.ts`. The file mimics that call shape and does not install `@mastra/core`. It is shape-compatible, not an official Mastra integration. It runs offline and does not call a live model. The first approved call dispatches once. A retried or duplicated tool call with the same idempotency key looks up the original receipt and does not dispatch twice. An unknown or unqueryable outcome is held for review instead of being sent again.
+
+This example keeps the ledger in memory. It does not start DBOS or Postgres, and it does not survive a crash.
 
 - Record `IN_FLIGHT` before invoking a synthetic write in the LangChain.js, Vercel AI SDK, MCP, OpenAI Agents SDK, LangGraph ToolNode, and Anthropic examples. Immediate retries now look up the original receipt without manually changing state. Regressions cover repeated calls and lost responses after commit. These markers are in memory, not crash-durable storage.
 
