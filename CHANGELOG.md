@@ -10,6 +10,10 @@
 
 ### Examples
 
+- Gate a write in a Mastra-shaped `createTool({ id, description, inputSchema, execute })` loop in `examples/mastra-tool.ts`. The file mimics that call shape and does not install `@mastra/core`. It is shape-compatible, not an official Mastra integration. It runs offline and does not call a live model. The first approved call dispatches once. A retried or duplicated tool call with the same idempotency key looks up the original receipt and does not dispatch twice. An unknown or unqueryable outcome is held for review instead of being sent again.
+
+This example keeps the ledger in memory. It does not start DBOS or Postgres, and it does not survive a crash.
+
 - Record `IN_FLIGHT` before invoking a synthetic write in the LangChain.js, Vercel AI SDK, MCP, OpenAI Agents SDK, LangGraph ToolNode, and Anthropic examples. Immediate retries now look up the original receipt without manually changing state. Regressions cover repeated calls and lost responses after commit. These markers are in memory, not crash-durable storage.
 
 - Gate a write in a LangChain.js-shaped `tool(fn, { name, description, schema })` / `ToolMessage` loop in `examples/langchain-tool.ts`. The file mimics that call shape and does not install `langchain` or `@langchain/core`. It is shape-compatible, not an official LangChain integration. It runs offline and does not call a live model. A write runs under the current goal revision. After the goal changes, the stale call is refused. Lookup replaces a resend. A fresh approval on the new revision is dispatched once, and a retry does not write again.

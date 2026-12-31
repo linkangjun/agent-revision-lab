@@ -90,7 +90,9 @@ alpha.1 到 alpha.2 的执行检查点合同有变化。请先用 alpha.1 完成
 
 仓库里的示例把同一套内存中的批准检查放在几种框架形状的调用前面。点名某个框架时，文件只模仿该 API 的形状，并不导入真正的 SDK，也不启动检查点、托管 MCP 服务器或模型供应商。这些辅助函数不启动 DBOS，进程退出后也不保留状态。崩溃后的持久路径仍然是本仓库里的 Postgres Worker。
 
-`examples/langchain-tool.ts` 模仿 LangChain.js 的 `tool(fn, { name, description, schema })` 和 `ToolMessage` 回复。它不导入 `langchain` 或 `@langchain/core`，只是形状兼容，不是官方 LangChain 集成。写入在当前目标版本下执行；目标改到下一版本后，过期调用被策略拒绝或拦住；查询代替重发；当前版本上的新批准只派发一次，重试不会再次写入。在仓库运行 `npx tsx examples/langchain-tool.ts`。`npm run examples:smoke` 会离线运行 `examples/*.ts` 里的每一个文件，不带 API key，也不访问网络。
+`examples/langchain-tool.ts` 模仿 LangChain.js 的 `tool(fn, { name, description, schema })` 和 `ToolMessage` 回复。它不导入 `langchain` 或 `@langchain/core`，只是形状兼容，不是官方 LangChain 集成。写入在当前目标版本下执行；目标改到下一版本后，过期调用被策略拒绝或拦住；查询代替重发；当前版本上的新批准只派发一次，重试不会再次写入。在仓库运行 `npx tsx examples/langchain-tool.ts`。
+
+`examples/mastra-tool.ts` 模仿 Mastra 的 `createTool({ id, description, inputSchema, execute })`。它不导入 `@mastra/core`，只是形状兼容，不是官方 Mastra 集成。第一次批准后的调用只派发一次；用同一幂等键重试或重复调用时查询原回执，不再次派发；结果未知或无法查询时停下来等待人工核对。在仓库运行 `npx tsx examples/mastra-tool.ts`。`npm run examples:smoke` 会离线运行 `examples/*.ts` 里的每一个文件，不带 API key，也不访问网络。
 
 其余框架形状示例和各自演示的内容见 [examples/README.md](../examples/README.md) 与 [中文 README](../README.zh-CN.md)。
 

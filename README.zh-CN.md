@@ -288,6 +288,7 @@ console.log(approval, decision);
 | `langgraph-tool-node.ts` | 形状类似 LangGraph.js 的 `StateGraph` 和 `ToolNode`。不导入 `@langchain/langgraph` | 按旧目标版本规划的写入会被推迟。在当前版本上重新规划后，批准并只发送一次 | `npx tsx examples/langgraph-tool-node.ts` |
 | `anthropic-tool-use.ts` | 形状类似 Anthropic Messages API 的 `tool_use` / `tool_result` 内容块。不导入 `@anthropic-ai/sdk`，也不调用真实模型 | 脚本 `tool_use` 会暂停等待批准；目标变更拒绝旧批准；查询代替重发；在新版本上重新规划后，批准并只返回一次 `tool_result` | `npx tsx examples/anthropic-tool-use.ts` |
 | `langchain-tool.ts` | 形状类似 LangChain.js 的 `tool(fn, { name, description, schema })` 和 `ToolMessage`。不导入 `langchain` 或 `@langchain/core`。只是形状兼容，不是官方 LangChain 集成 | 写入在当前目标版本下执行。目标变更后，过期调用被拒绝。查询代替重发。新版本上的新批准只派发一次，重试不会再次写入 | `npx tsx examples/langchain-tool.ts` |
+| `mastra-tool.ts` | 形状类似 Mastra 的 `createTool({ id, description, inputSchema, execute })`。不导入 `@mastra/core`。只是形状兼容，不是官方 Mastra 集成 | 第一次批准后的调用只派发一次。用同一幂等键重试时查询回执，不再次发送。结果未知或无法查询时停下来等待人工核对 | `npx tsx examples/mastra-tool.ts` |
 | `custom-read-tool.ts` | 无。一个本地读工具 | 校验读参数，在截止时间内重试一次合成的暂时失败，并复用仓库里的证据夹具 | `npx tsx examples/custom-read-tool.ts` |
 | `recipe-email.ts` | 无。模拟邮件供应商 | 供应商接受邮件后调用方超时，查询找回原邮件，发送次数保持为 1 | `npx tsx examples/recipe-email.ts` |
 | `recipe-refund.ts` | 无。模拟支付退款 | 支付端提交后调用方超时，查询找回原退款，发送次数保持为 1 | `npx tsx examples/recipe-refund.ts` |
