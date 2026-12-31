@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- Update the `ws` development dependency resolved through `jsdom` to 8.23.4 so `npm audit --audit-level=high` no longer reports GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, and GHSA-25qv-j4h4-x525.
+
 ### Docs
 
 - Confirm a database recipe receipt only when its payload matches the approved arguments. An existing row with conflicting content stays unresolved for manual reconciliation; it is not overwritten or resent.
