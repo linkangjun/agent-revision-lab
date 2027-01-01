@@ -8,6 +8,8 @@
 
 ### Docs
 
+- Add [docs/failure-gallery.md](docs/failure-gallery.md) with six generic write-tool incident patterns: duplicate refund after a timeout retry, double-sent email after a re-plan, ticket created twice after a crash mid-step, conflicting database upsert after a stale read, lost ack after a successful tool call, and a partial multi-step write. Each pattern names the existing mechanism in this repository and one offline command. The patterns are not reports from named companies.
+
 - Confirm a database recipe receipt only when its payload matches the approved arguments. An existing row with conflicting content stays unresolved for manual reconciliation; it is not overwritten or resent.
 
 - Add [docs/recipes.md](docs/recipes.md) with write-tool recipes for email, payment refunds, GitHub issues, and database upserts. Each recipe names the lost-receipt failure, the stable operation key, the reconciliation read, and a snippet that uses the public helpers. Destinations stay mocked. The helpers remain in memory and do not claim that an arbitrary external write runs exactly once.

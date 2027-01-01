@@ -14,7 +14,9 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 
 **[Try the no-install replay →](https://linkangjun.github.io/agent-revision-lab/try/)** Change the goal and watch the old write proposal become invalid, or open the crash recording where a missing receipt is looked up instead of resent.
 
-[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Benchmark](#benchmark) · [Comparison](#comparison) · [Recipes](docs/recipes.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
+**[Failure gallery →](docs/failure-gallery.md)** Six generic write-tool incidents, each with a short timeline, the mechanism in this repo, and an offline command.
+
+[Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Failure gallery](docs/failure-gallery.md) · [Benchmark](#benchmark) · [Comparison](#comparison) · [Recipes](docs/recipes.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
 
@@ -242,7 +244,7 @@ Model → validated tool call → revision-bound approval → persisted intent
 - [`src/durable.ts`](src/durable.ts) — DBOS execution. There is no second task queue
 - [`tests/integration/durable.test.ts`](tests/integration/durable.test.ts) — worker death and outbound HTTP write counts
 
-The runnable workbench compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md). Practical write-tool recipes for email, refunds, tickets, and database upserts: [docs/recipes.md](docs/recipes.md).
+The runnable workbench compares two synthetic API versions. Adapting it to a real tool takes an effect plus a lookup or a manual reconciliation contract. See [architecture](docs/architecture.md). Practical write-tool recipes for email, refunds, tickets, and database upserts: [docs/recipes.md](docs/recipes.md). The same failures as short incident patterns: [docs/failure-gallery.md](docs/failure-gallery.md).
 
 ## Use the decision helpers
 
