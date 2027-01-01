@@ -14,7 +14,9 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 **[打开免安装回放 →](https://linkangjun.github.io/agent-revision-lab/try/)** 改一次目标，看看旧的写入提案如何失效；也可以打开崩溃回放，看丢失的回执如何被查询而不是重发。
 
-[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [基准](#基准) · [对照](#对照) · [配方](docs/recipes.md) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
+**[故障图鉴 →](docs/failure-gallery.md)** 六种常见的写工具事故：超时后重复退款、目标改了仍按旧计划发信、崩溃后重复建单、冲突 upsert、回执丢失、多步写入只完成一半。每条都有时间线、本仓库里的对应机制，以及一条离线命令。
+
+[快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [故障图鉴](docs/failure-gallery.md) · [基准](#基准) · [对照](#对照) · [配方](docs/recipes.md) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
 

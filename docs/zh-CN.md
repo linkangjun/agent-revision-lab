@@ -2,11 +2,15 @@
 
 [完整中文 README](../README.zh-CN.md) · [English README](../README.md)
 
-英文常见问题见 [faq.md](faq.md)。写工具接入步骤见 [recipes.md](recipes.md)。
+英文常见问题见 [faq.md](faq.md)。写工具接入步骤见 [recipes.md](recipes.md)。写工具事故图鉴见 [failure-gallery.md](failure-gallery.md)。
 
 [Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.6**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
 
 默认使用脚本模型，结果可复现，无需模型 API Key。OpenAI 适配器只完成了模拟 HTTP 协议测试，尚未验证真实模型调用。
+
+## 故障图鉴
+
+[failure-gallery.md](failure-gallery.md) 用六种通用模式说明：Agent 调用写工具时，超时重试、模型重规划、步骤中途崩溃、过期读取后的冲突 upsert、对端已成功但回执丢失、多步写入只完成一半，分别会怎样把同一笔副作用做两次。每条先写没有防护时的短时间线，再指出本仓库里已经存在的机制（`approveOperation`、`decideWrite`、先把操作记为 `IN_FLIGHT`、按原操作 ID 查询或等待人工对账），并给出一条可离线运行的命令。这些是模式说明，不是某家公司的事故报道，也不引用统计数字。示例账本在内存中，不能在进程退出后恢复；持久路径仍是本仓库的 Postgres Worker。未知写入会查询或等待对账，不会自动重发，也不表示任意外部写入恰好执行一次。
 
 ## 何时选用
 
