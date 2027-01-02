@@ -16,6 +16,8 @@ LangGraph checkpoints, Temporal, and DBOS can resume a workflow. This TypeScript
 
 **[Failure gallery →](docs/failure-gallery.md)** Six generic write-tool incidents, each with a short timeline, the mechanism in this repo, and an offline command.
 
+**[Minimal pattern →](docs/minimal-pattern.md)** The two rules in about 90 lines of TypeScript, with no library imports. Run `npx tsx examples/minimal-pattern.ts`.
+
 [Quickstart](#quickstart) · [Codespaces](#codespaces) · [Failure walkthrough](#failure-walkthrough) · [Failure gallery](docs/failure-gallery.md) · [Benchmark](#benchmark) · [Comparison](#comparison) · [Recipes](docs/recipes.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md) · [中文](README.zh-CN.md)
 
 </div>
@@ -281,6 +283,7 @@ The write-tool examples record `IN_FLIGHT` before calling the synthetic destinat
 
 | Example | Framework shape it mimics | What it demonstrates | Run |
 | --- | --- | --- | --- |
+| `minimal-pattern.ts` | None. No imports from `src/` and no npm dependencies | A stale approval is rejected after a goal revision, a lost receipt is recovered by lookup with one send, and an unavailable lookup ends in `UNKNOWN` / wait for reconciliation | `npx tsx examples/minimal-pattern.ts` |
 | `plain-loop.ts` | None. Calls the decision helpers directly | A goal change rejects the old approval, the old receipt is kept, and the new revision needs its own approval | `npx tsx examples/plain-loop.ts` |
 | `mocked-providers.ts` | Fixture OpenAI and Anthropic messages. No provider SDK | Parses those fixtures, validates the tool calls, and rejects a stale approval. The printed model is the scripted fixture | `npx tsx examples/mocked-providers.ts` |
 | `langgraph-node.ts` | Shaped like LangGraph `StateGraph.addNode`. Does not import `@langchain/langgraph` | Registers `revisionNode`. A stale revision is refused. An in-flight write with no lookup waits | `npx tsx examples/langgraph-node.ts` |

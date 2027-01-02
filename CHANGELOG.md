@@ -8,6 +8,8 @@
 
 ### Docs
 
+- Add [docs/minimal-pattern.md](docs/minimal-pattern.md): the two repository rules in a copy-pasteable in-memory TypeScript file, with the limits of that file and pointers to `approveOperation`, `decideWrite`, the Postgres worker, [docs/recipes.md](docs/recipes.md), and [docs/failure-gallery.md](docs/failure-gallery.md).
+
 - Add [docs/failure-gallery.md](docs/failure-gallery.md) with six generic write-tool incident patterns: duplicate refund after a timeout retry, double-sent email after a re-plan, ticket created twice after a crash mid-step, conflicting database upsert after a stale read, lost ack after a successful tool call, and a partial multi-step write. Each pattern names the existing mechanism in this repository and one offline command. The patterns are not reports from named companies.
 
 - Confirm a database recipe receipt only when its payload matches the approved arguments. An existing row with conflicting content stays unresolved for manual reconciliation; it is not overwritten or resent.
@@ -15,6 +17,8 @@
 - Add [docs/recipes.md](docs/recipes.md) with write-tool recipes for email, payment refunds, GitHub issues, and database upserts. Each recipe names the lost-receipt failure, the stable operation key, the reconciliation read, and a snippet that uses the public helpers. Destinations stay mocked. The helpers remain in memory and do not claim that an arbitrary external write runs exactly once.
 
 ### Examples
+
+- Add `examples/minimal-pattern.ts`: a dependency-free in-memory file that rejects a stale approval after a goal revision, recovers a lost receipt by lookup with one send, and waits in `UNKNOWN` when lookup is unavailable. It has no imports from `src/` and no npm dependencies. Run `npx tsx examples/minimal-pattern.ts`. The ledger does not survive a process exit. A real host must persist `IN_FLIGHT` before dispatch. This is not a claim that an arbitrary external write runs exactly once.
 
 - Gate a write in a Mastra-shaped `createTool({ id, description, inputSchema, execute })` loop in `examples/mastra-tool.ts`. The file mimics that call shape and does not install `@mastra/core`. It is shape-compatible, not an official Mastra integration. It runs offline and does not call a live model. The first approved call dispatches once. A retried or duplicated tool call with the same idempotency key looks up the original receipt and does not dispatch twice. An unknown or unqueryable outcome is held for review instead of being sent again.
 

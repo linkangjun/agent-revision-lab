@@ -16,6 +16,8 @@ LangGraph 检查点、Temporal 和 DBOS 都能把工作流接着跑下去。这�
 
 **[故障图鉴 →](docs/failure-gallery.md)** 六种常见的写工具事故：超时后重复退款、目标改了仍按旧计划发信、崩溃后重复建单、冲突 upsert、回执丢失、多步写入只完成一半。每条都有时间线、本仓库里的对应机制，以及一条离线命令。
 
+**[最小模式 →](docs/minimal-pattern.md)** 用大约 90 行、不导入本仓库源码的 TypeScript 写出两条规则。运行 `npx tsx examples/minimal-pattern.ts`。
+
 [快速开始](#快速开始) · [Codespaces](#codespaces) · [故障走查](#故障走查) · [故障图鉴](docs/failure-gallery.md) · [基准](#基准) · [对照](#对照) · [配方](docs/recipes.md) · [常见问题](#常见问题) · [英文问答](docs/faq.md) · [路线图](docs/roadmap.md) · [English](README.md)
 
 </div>
@@ -281,6 +283,7 @@ console.log(approval, decision);
 
 | 示例 | 模仿的框架形状 | 演示的内容 | 运行 |
 | --- | --- | --- | --- |
+| `minimal-pattern.ts` | 无。不导入 `src/`，也不依赖 npm 包 | 目标版本变更后拒绝旧批准；丢失的回执靠查询找回且只发送一次；查询不可用时进入 `UNKNOWN` 并等待对账 | `npx tsx examples/minimal-pattern.ts` |
 | `plain-loop.ts` | 无。直接调用决策辅助函数 | 目标变更会拒绝旧批准，旧回执被保留，新版本需要自己的批准 | `npx tsx examples/plain-loop.ts` |
 | `mocked-providers.ts` | OpenAI 与 Anthropic 的固定响应。没有供应商 SDK | 解析这些固定响应，校验工具调用，并拒绝过期批准。打印出来的模型是脚本模型 | `npx tsx examples/mocked-providers.ts` |
 | `langgraph-node.ts` | 形状类似 LangGraph 的 `StateGraph.addNode`。不导入 `@langchain/langgraph` | 注册 `revisionNode`。过期版本被拒绝。没有查询接口的在途写入会等待 | `npx tsx examples/langgraph-node.ts` |

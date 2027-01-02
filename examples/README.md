@@ -1,6 +1,6 @@
 # Examples
 
-These programs import the public helpers and run with `tsx`. They keep the revision decision in memory. They do not start Postgres, DBOS, or a model provider. A crashed worker is simulated by leaving an operation `IN_FLIGHT`. The real `SIGKILL` regression is `tests/integration/durable.test.ts`.
+These programs run with `tsx`. Most of them import the public helpers. [`minimal-pattern.ts`](minimal-pattern.ts) is the exception: it has no imports from `src/` and no npm dependencies, and it shows the two rules in one in-memory file. The ledger stays in memory. These programs do not start Postgres, DBOS, or a model provider. A crashed worker is simulated by leaving an operation `IN_FLIGHT`. The real `SIGKILL` regression is `tests/integration/durable.test.ts`.
 
 `npm run examples:smoke` runs every `examples/*.ts` file. It uses `tsx`, removes API keys and proxy variables from the child environment, and fails if an example throws, exits non-zero, or opens a network connection. No example calls a live model.
 
@@ -10,6 +10,7 @@ A row that names a framework is shaped like that API. Those files do not import 
 
 | Example | Framework shape it mimics | What it demonstrates | Run |
 | --- | --- | --- | --- |
+| `minimal-pattern.ts` | None. No imports from `src/` and no npm dependencies | A stale approval is rejected after a goal revision, a lost receipt is recovered by lookup with one send, and an unavailable lookup ends in `UNKNOWN` / wait for reconciliation | `npx tsx examples/minimal-pattern.ts` |
 | `plain-loop.ts` | None. Calls the decision helpers directly | A goal change rejects the old approval, the old receipt is kept, and the new revision needs its own approval | `npx tsx examples/plain-loop.ts` |
 | `mocked-providers.ts` | Fixture OpenAI and Anthropic messages. No provider SDK | Parses those fixtures, validates the tool calls, and rejects a stale approval. The printed model is the scripted fixture | `npx tsx examples/mocked-providers.ts` |
 | `langgraph-node.ts` | Shaped like LangGraph `StateGraph.addNode`. Does not import `@langchain/langgraph` | Registers `revisionNode`. A stale revision is refused. An in-flight write with no lookup waits | `npx tsx examples/langgraph-node.ts` |

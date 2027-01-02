@@ -2,11 +2,15 @@
 
 [完整中文 README](../README.zh-CN.md) · [English README](../README.md)
 
-英文常见问题见 [faq.md](faq.md)。写工具接入步骤见 [recipes.md](recipes.md)。写工具事故图鉴见 [failure-gallery.md](failure-gallery.md)。
+英文常见问题见 [faq.md](faq.md)。写工具接入步骤见 [recipes.md](recipes.md)。写工具事故图鉴见 [failure-gallery.md](failure-gallery.md)。不安装本仓库也能读的最小模式见 [minimal-pattern.md](minimal-pattern.md)。
 
 [Agent Revision Lab](https://github.com/linkangjun/agent-revision-lab) 是一个 MIT 开源实验台，当前版本为 **0.1.0-alpha.6**。它用合成 API 文档演示一个实际问题：Agent 已经发出经批准的写请求，用户这时修改需求，或者 Worker 崩溃了，系统如何处理旧批准和丢失的回执？
 
 默认使用脚本模型，结果可复现，无需模型 API Key。OpenAI 适配器只完成了模拟 HTTP 协议测试，尚未验证真实模型调用。
+
+## 最小模式
+
+[minimal-pattern.md](minimal-pattern.md) 用一份不导入 `src/`、也不依赖 npm 包的 TypeScript 写出两条规则：批准绑定一个目标版本和参数哈希，目标改了就作废旧批准；派发前先把操作记为 `IN_FLIGHT`，回执缺失时按原操作键查询，查不到或无法查询就标成 `UNKNOWN` 并等待人工对账。在仓库运行 `npx tsx examples/minimal-pattern.ts`。账本和目的端都在内存里。真实宿主必须在派发前持久化 `IN_FLIGHT`。这不是任意外部写入恰好执行一次的保证。完整辅助函数是 `approveOperation` 和 `decideWrite`，持久路径是 Postgres Worker。更多说明见 [recipes.md](recipes.md) 和 [failure-gallery.md](failure-gallery.md)。
 
 ## 故障图鉴
 
